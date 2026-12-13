@@ -55,7 +55,7 @@ func (a *Actor) SuperuserId() string {
 // actorFromRequest resolves the request auth into an Actor.
 func actorFromRequest(e *core.RequestEvent) (*Actor, error) {
 	if e.Auth == nil {
-		return nil, stockErr(http.StatusUnauthorized, "unauthorized", nil)
+		return nil, stockErr(http.StatusUnauthorized, ErrUnauthorized, nil)
 	}
 	switch e.Auth.Collection().Name {
 	case core.CollectionNameSuperusers:

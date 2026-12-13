@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"net/http"
 	"testing"
+
+	"github.com/pocketbase/pocketbase/core"
 )
 
 var (
@@ -114,12 +116,14 @@ func TestSale_ReceiptRequiredAndValidated(t *testing.T) {
 	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
 
 	big := append(append([]byte{}, pngBytes...), bytes.Repeat([]byte{0}, 6<<20)...)
-	code, _ = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": big})
+	code, body = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": big})
 	assertEq(t, code, 400)
+	assertReceiptInvalid(t, body)
 	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
 
-	code, _ = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": []byte("just some text")})
+	code, body = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": []byte("just some text")})
 	assertEq(t, code, 400)
+	assertReceiptInvalid(t, body)
 	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
 	assertEq(t, f.ledgerSum(t, f.MainHub, f.V1), 10)
 	n, _ := f.App.CountRecords(ColSales)
@@ -192,6 +196,38 @@ func TestSaleCancel_RestoresStock(t *testing.T) {
 	assertEq(t, b["data"].(map[string]any)["code"].(string), ErrSaleAlreadyCancelled)
 	assertEq(t, f.stockOf(t, f.HubB, f.V1), 2)
 
-	code, _ = f.do(t, http.MethodPost, "/api/stock/sales/nope/cancel", f.Admin, map[string]any{"reason": "x"})
+	code, b = f.do(t, http.MethodPost, "/api/stock/sales/nope/cancel", f.Admin, map[string]any{"reason": "x"})
 	assertEq(t, code, 404)
+	assertEq(t, b["data"].(map[string]any)["code"].(string), ErrNotFound)
+}
+
+func assertReceiptInvalid(t *testing.T, body map[string]any) {
+	t.Helper()
+	d := body["data"].(map[string]any)
+	assertEq(t, d["code"].(string), ErrInvalidInput)
+	assertEq(t, d["params"].(map[string]any)["field"].(string), "receipt")
+}
+
+func TestSale_SuperuserFlag(t *testing.T) {
+	f := newFixture(t)
+	supers, _ := f.App.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+	su := core.NewRecord(supers)
+	su.SetEmail("root@example.com")
+	su.SetPassword("1234567890")
+	mustSave(t, f.App, su)
+	p := map[string]any{"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none", "hub": f.HubB.Id}
+	files := map[string][]byte{"receipt": jpgBytes}
+	code, body := f.doMultipart(t, "/api/stock/sales", su, p, files)
+	assertEq(t, code, 200)
+	s, _ := f.App.FindRecordById(ColSales, body["id"].(string))
+	assertEq(t, s.GetString("seller"), "")
+	assertEq(t, s.GetBool("by_superuser"), true)
+
+	delete(p, "hub")
+	code, body = f.doMultipart(t, "/api/stock/sales", f.SellerB, p, files)
+	assertEq(t, code, 200)
+	s, _ = f.App.FindRecordById(ColSales, body["id"].(string))
+	assertEq(t, s.GetString("seller"), f.SellerB.Id)
+	assertEq(t, s.GetBool("by_superuser"), false)
 }

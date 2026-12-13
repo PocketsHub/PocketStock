@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/types"
 )
@@ -122,6 +123,7 @@ func handleSale(e *core.RequestEvent) error {
 		header = core.NewRecord(col)
 		header.Set("hub", hubId)
 		header.Set("seller", actor.StaffId())
+		header.Set("by_superuser", actor.IsSuperuser)
 		header.Set("client_name", body.ClientName)
 		header.Set("client_phone", body.ClientPhone)
 		header.Set("receipt", files[0])
@@ -132,6 +134,12 @@ func handleSale(e *core.RequestEvent) error {
 		header.Set("total", total)
 		header.Set("status", "completed")
 		if err := tx.Save(header); err != nil {
+			var ve validation.Errors
+			if errors.As(err, &ve) {
+				if _, ok := ve["receipt"]; ok {
+					return stockErr(http.StatusBadRequest, ErrInvalidInput, map[string]any{"field": "receipt"})
+				}
+			}
 			return err
 		}
 
@@ -188,7 +196,7 @@ func handleSaleCancel(e *core.RequestEvent) error {
 		sale, err = tx.FindRecordById(ColSales, id)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				return stockErr(http.StatusNotFound, "not_found", nil)
+				return stockErr(http.StatusNotFound, ErrNotFound, nil)
 			}
 			return err
 		}

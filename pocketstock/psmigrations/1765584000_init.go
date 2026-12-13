@@ -214,6 +214,7 @@ func up(app core.App) error {
 		&core.TextField{Name: "client_phone", Required: true, Pattern: `^[0-9+ ]+$`},
 		&core.FileField{Name: "receipt", MaxSelect: 1, MaxSize: 5 << 20, Required: true,
 			MimeTypes: []string{"image/jpeg", "image/png", "image/webp", "image/heic"}},
+		&core.BoolField{Name: "by_superuser"},
 		intField("subtotal", false),
 		&core.SelectField{Name: "discount_type", Values: []string{"none", "amount", "percent"}, MaxSelect: 1},
 		intField("discount_value", false),
