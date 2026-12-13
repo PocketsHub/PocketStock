@@ -564,7 +564,7 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
 .ps-optional {
   display: inline-block; margin-inline-start: 4px; padding: 1px 7px; border-radius: 999px;
   font-size: 11px; font-weight: 600; letter-spacing: 0.02em; vertical-align: middle;
-  color: var(--surfaceTxtHintColor, #687278); background: var(--surfaceAlt2Color, #eceff3);
+  color: var(--surfaceTxtHintColor, #687278); background: var(--surfaceColor, #fff);
 }
 
 .ps-empty {
@@ -617,7 +617,7 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
 .ps-sidebar :is(a, button):focus-visible { outline: 2px solid var(--accentTxtColor, #fff); outline-offset: -2px; }
 .ps-hero .btn:focus-visible { outline: 2px solid var(--accentTxtColor, #fff); outline-offset: 2px; }
 :is(.ps-page, .ps-sheet) :is(.field, .ps-search-row) :is(input, select, textarea):focus-visible { outline: 0; }
-:is(.ps-page, .ps-sheet) .field:has(:is(input, select, textarea):focus-visible), .ps-search-row:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--psAccentTxt); }
+:is(.ps-page, .ps-sheet) .field:where(:not(:has(.ps-search-row))):has(:is(input, select, textarea):focus-visible), .ps-search-row:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--psAccentTxt); }
 .ps-form .field:has(input.invalid) { box-shadow: 0 0 0 2px var(--psDangerTxt); }
 
 @media (prefers-reduced-motion: reduce) {
