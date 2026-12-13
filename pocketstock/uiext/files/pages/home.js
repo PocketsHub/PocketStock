@@ -12,7 +12,7 @@ export function pageHome() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.stock"))),
+      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.home"))),
       t.div(
         { className: "ps-card" },
         t.p({ className: "txt-lg" }, () => tr("home.welcome", { name: name() })),

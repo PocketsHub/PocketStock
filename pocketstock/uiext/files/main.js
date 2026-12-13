@@ -3,12 +3,18 @@
 // page modules are imported lazily and the registered handlers wait for them.
 const base = (p) => app.pb.buildURL("/_/extensions/pocketstock/" + p);
 const S = store({ ready: false }); // flips once the lib modules are loaded (makes labels/visibility reactive)
-let i18n, nav, home, products;
+let i18n, nav, home, products, pageMods;
 const loaded = (async () => {
   i18n = await import(base("lib/i18n.js"));
   nav = await import(base("lib/nav.js"));
   home = await import(base("pages/home.js"));
   products = await import(base("pages/products.js"));
+  pageMods = {
+    "#/stock/levels": (await import(base("pages/stock.js"))).pageStock,
+    "#/stock/in": (await import(base("pages/stockin.js"))).pageStockIn,
+    "#/stock/transfers": (await import(base("pages/transfers.js"))).pageTransfers,
+    "#/stock/adjustments": (await import(base("pages/adjustments.js"))).pageAdjustments,
+  };
 
   // language: staff.language, else localStorage, else en
   const rec = app.pb.authStore.record;
@@ -38,6 +44,7 @@ app.routes.fallbackPath = app.routes.homePath = "#/stock";
 
 // [href, nav key, icon, visible]
 const pages = [
+  ["#/stock/levels", "nav.stock", "ri-stack-line", () => true],
   ["#/stock/products", "nav.products", "ri-t-shirt-line", () => true],
   ["#/stock/in", "nav.stockin", "ri-download-2-line", can("stockIn")],
   ["#/stock/transfers", "nav.transfers", "ri-arrow-left-right-line", can("transfer")],
@@ -59,6 +66,7 @@ for (const [href, key] of pages) {
   app.routes.authOnly(href, async () => {
     await loaded;
     if (href === "#/stock/products") return products.pageProducts();
+    if (pageMods[href]) return pageMods[href]();
     return home.pageSoon(key)();
   });
 }
@@ -77,7 +85,7 @@ app.routes.authOnly("#/lang", async () => {
   return t.div({ className: "page" });
 });
 
-app.store.extraNav.push({ href: "#/stock", icon: "ri-stack-line", label: () => tr("nav.stock"), visible: () => true });
+app.store.extraNav.push({ href: "#/stock", icon: "ri-home-4-line", label: () => tr("nav.home"), visible: () => true });
 for (const [href, key, icon, visible] of pages) {
   app.store.extraNav.push({ href, icon, label: () => tr(key), visible });
 }

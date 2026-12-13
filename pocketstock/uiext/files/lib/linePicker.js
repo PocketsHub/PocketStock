@@ -1,0 +1,120 @@
+// Reusable line picker: search variants by code/name, add quantity rows, show available stock at a hub.
+//
+//   const picker = linePicker({ hubId, onChange });  // hubId: string | () => string (initial value)
+//   picker.setHub(id)   // change the hub whose stock is shown (reloads availability)
+//   picker.refresh()    // reload availability (call after a successful action)
+//   picker.reset()      // clear all rows
+//   picker.lines()      // current merged [{variant, quantity}] ([] when empty or any row invalid)
+// onChange(lines) fires on every change with the merged, valid lines ([] when empty/invalid).
+import { tr } from "./i18n.js";
+import { addRow, removeRow, rowsToLines, parseQty, stockMap, available, searchFilter, variantLabel } from "./pickerlogic.js";
+
+// Search box + result list. onPick(variantRecord) gets the record with expand.product.
+export function variantSearch({ onPick, placeholder }) {
+  const s = store({ q: "", results: [], busy: false, searched: false });
+  let timer;
+  let seq = 0;
+  async function run() {
+    const filter = searchFilter(s.q);
+    if (!filter) {
+      s.results = [];
+      s.searched = false;
+      return;
+    }
+    const my = ++seq;
+    s.busy = true;
+    try {
+      const res = await app.pb.collection("variants").getList(1, 8, { filter, sort: "code", expand: "product", requestKey: null });
+      if (my === seq) {
+        s.results = res.items;
+        s.searched = true;
+      }
+    } catch (err) {
+      if (!err.isAbort && my === seq) s.results = [];
+    }
+    if (my === seq) s.busy = false;
+  }
+  function pick(v) {
+    onPick(v);
+    s.q = "";
+    s.results = [];
+    s.searched = false;
+  }
+  return t.div(
+    { className: "ps-search-box" },
+    t.input({
+      type: "search", className: "ps-search", autocomplete: "off",
+      placeholder: placeholder || (() => tr("picker.search")),
+      value: () => s.q,
+      oninput: (e) => { s.q = e.target.value; clearTimeout(timer); timer = setTimeout(run, 250); },
+    }),
+    () =>
+      s.results.length
+        ? t.ul(
+            { className: "ps-results" },
+            s.results.map((v) =>
+              t.li({ rid: v.id }, t.button({ type: "button", className: "ps-result", onclick: () => pick(v) }, t.span({ className: "ps-code txt-code" }, v.code), " ", variantLabel(v))),
+            ),
+          )
+        : "",
+    () => (s.searched && !s.results.length && !s.busy ? t.p({ className: "txt-hint" }, () => tr("picker.none")) : ""),
+  );
+}
+
+export function linePicker({ hubId, onChange }) {
+  const d = store({ hub: typeof hubId === "function" ? hubId() : hubId || "", rows: [], stock: {} });
+  let seq = 0;
+
+  function emit() {
+    onChange?.(rowsToLines(d.rows) || []);
+  }
+  async function refresh() {
+    if (!d.hub) {
+      d.stock = {};
+      return;
+    }
+    const my = ++seq;
+    try {
+      const recs = await app.pb.collection("stock").getFullList({ filter: `hub = "${d.hub}"`, requestKey: null });
+      if (my === seq) d.stock = stockMap(recs);
+    } catch (err) {
+      if (!err.isAbort && my === seq) d.stock = {};
+    }
+  }
+
+  function rowView(row) {
+    const bad = () => row.quantity <= 0;
+    return t.div(
+      { rid: row.variant, className: "ps-line" },
+      t.div(
+        { className: "ps-line-main" },
+        t.span({ className: "ps-code txt-code" }, row.code),
+        t.span({ className: "ps-line-label" }, row.label),
+        t.small({ className: "txt-hint" }, () => tr("picker.available", { n: available(d.stock, row.variant) })),
+      ),
+      t.input({
+        type: "text", inputMode: "numeric", className: () => "ps-qty" + (bad() ? " invalid" : ""), "aria-label": () => tr("picker.qty"),
+        value: () => row.text,
+        oninput: (e) => { row.text = e.target.value; row.quantity = parseQty(e.target.value); emit(); },
+      }),
+      t.button({ type: "button", className: "btn sm transparent danger circle", title: () => tr("picker.remove"), onclick: () => { d.rows = removeRow(d.rows, row.variant); emit(); } }, t.i({ className: "ri-delete-bin-line" })),
+    );
+  }
+
+  const el = t.div(
+    { className: "ps-picker" },
+    variantSearch({ onPick: (v) => { d.rows = addRow(d.rows, v); emit(); } }),
+    () => (d.rows.length ? t.div({ className: "ps-lines" }, d.rows.map(rowView)) : t.p({ className: "txt-hint" }, () => tr("picker.empty"))),
+  );
+
+  el.setHub = (id) => {
+    if (id === d.hub) return;
+    d.hub = id || "";
+    refresh();
+  };
+  el.refresh = refresh;
+  el.reset = () => { d.rows = []; emit(); refresh(); };
+  el.lines = () => rowsToLines(d.rows) || [];
+  refresh();
+  return el;
+}

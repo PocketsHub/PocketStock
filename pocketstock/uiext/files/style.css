@@ -20,3 +20,20 @@ html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh A
 .ps-variant-row input { flex: 1 1 7rem; min-inline-size: 0; }
 .ps-code { font-size: 0.85em; opacity: 0.8; }
 .ps-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.ps-num { text-align: end !important; font-variant-numeric: tabular-nums; }
+.ps-hubfilter { flex: 0 1 12rem; min-inline-size: 0; }
+.ps-search-box { position: relative; }
+.ps-results { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--baseAlt2Color, #ddd); border-radius: 6px; }
+.ps-result { display: block; inline-size: 100%; text-align: start; padding: 8px 10px; background: none; border: 0; cursor: pointer; color: inherit; }
+.ps-result:hover { background: var(--baseAlt1Color, #f3f3f3); }
+.ps-lines { display: flex; flex-direction: column; gap: 8px; margin-block-start: 8px; }
+.ps-line { display: flex; gap: 8px; align-items: center; }
+.ps-line-main { flex: 1 1 auto; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.ps-qty { flex: 0 0 5rem; inline-size: 5rem; min-inline-size: 0; text-align: center; }
+.ps-qty.invalid { outline: 1px solid var(--dangerColor, #d33); }
+.ps-form select, .ps-form input[type="text"] { max-inline-size: 100%; }
+.ps-history { margin-block-start: 24px; max-inline-size: 40rem; }
+.ps-hist-item { padding-block: 8px; border-block-end: 1px solid var(--baseAlt2Color, #e5e5e5); overflow-wrap: anywhere; }
+.ps-hist-lines { margin: 4px 0 0; padding-inline-start: 18px; }
+.ps-error { margin: 0; }
+.ps-search-box .ps-search { inline-size: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--baseAlt2Color, #ccc); background: var(--baseAlt1Color, #f3f3f3); box-sizing: border-box; }
