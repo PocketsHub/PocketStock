@@ -90,3 +90,55 @@ func TestStaff_LastAdminRoleRemoval(t *testing.T) {
 	assertEq(t, code, 400)
 	assertEq(t, errCode(t, body), ErrLastAdmin)
 }
+
+func TestStaff_InUseNotDeletable(t *testing.T) {
+	f := newFixture(t)
+
+	// a stock-in by keeper_main leaves its id on the stock_in and the ledger movement
+	code, _ := f.do(t, "POST", "/api/stock/in", f.KeeperMain, map[string]any{"lines": []Line{{f.V1.Id, 1}}})
+	assertEq(t, code, 200)
+	code, body := f.do(t, "DELETE", "/api/collections/staff/records/"+f.KeeperMain.Id, f.Admin, nil)
+	assertEq(t, code, 400)
+	assertEq(t, errCode(t, body), ErrStaffInUse)
+	mv, err := f.App.FindFirstRecordByFilter(ColMovements, "by_staff = {:s}", map[string]any{"s": f.KeeperMain.Id})
+	if err != nil || mv.GetString("by_staff") != f.KeeperMain.Id {
+		t.Fatalf("movement attribution lost: %v", err)
+	}
+
+	// a sale keeps its seller
+	code, _ = f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 200)
+	code, body = f.do(t, "DELETE", "/api/collections/staff/records/"+f.SellerMain.Id, f.Admin, nil)
+	assertEq(t, code, 400)
+	assertEq(t, errCode(t, body), ErrStaffInUse)
+
+	// staff with no history can still be deleted
+	code, _ = f.do(t, "DELETE", "/api/collections/staff/records/"+f.SellerB.Id, f.Admin, nil)
+	assertEq(t, code, 204)
+}
+
+func TestStaff_HistoryRefsCoverEveryStaffRelation(t *testing.T) {
+	f := newFixture(t)
+	staff, _ := f.App.FindCollectionByNameOrId(ColStaff)
+	covered := map[string]bool{}
+	for _, r := range staffHistoryRefs {
+		covered[r.col+"."+r.field] = true
+	}
+	cols, err := f.App.FindAllCollections()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cols {
+		if c.Name == ColStaff || c.IsView() {
+			continue
+		}
+		for _, fl := range c.Fields {
+			if rf, ok := fl.(*core.RelationField); ok && rf.CollectionId == staff.Id && !covered[c.Name+"."+rf.Name] {
+				t.Errorf("staff relation %s.%s is not guarded", c.Name, rf.Name)
+			}
+		}
+	}
+}

@@ -134,3 +134,12 @@ func TestChangeStock_RefValidation(t *testing.T) {
 	assertEq(t, m.GetInt("change"), 1)
 	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 11)
 }
+
+func TestLoadActiveVariants_InactiveProduct(t *testing.T) {
+	f := newFixture(t)
+	f.Product.Set("active", false)
+	mustSave(t, f.App, f.Product)
+	_, err := loadActiveVariants(f.App, []string{f.V1.Id})
+	ae := assertStockErr(t, err, ErrInactiveVariant)
+	assertEq(t, ae.Data["params"].(map[string]any)["variant"].(string), f.V1.Id)
+}

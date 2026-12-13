@@ -22,6 +22,16 @@ func isActiveAdmin(r *core.Record) bool {
 	return r.GetBool("active") && hasRole(r, RoleAdmin)
 }
 
+// staffHistoryRefs lists every history relation that points at a staff record.
+var staffHistoryRefs = []struct{ col, field string }{
+	{ColMovements, "by_staff"},
+	{ColStockIns, "by_staff"},
+	{ColTransfers, "by_staff"},
+	{ColAdjustments, "by_staff"},
+	{ColSales, "seller"},
+	{ColSales, "cancelled_by"},
+}
+
 func bindGuards(app core.App) {
 	hubSave := func(e *core.RecordEvent) error {
 		r := e.Record
@@ -90,7 +100,19 @@ func bindGuards(app core.App) {
 	app.OnRecordCreate(ColStaff).BindFunc(staffSave)
 	app.OnRecordUpdate(ColStaff).BindFunc(staffSave)
 
+	// history keeps who did what: PocketBase would blank these optional relations on delete,
+	// so a staff member referenced by any history record must be deactivated instead.
 	app.OnRecordDelete(ColStaff).BindFunc(func(e *core.RecordEvent) error {
+		p := dbx.Params{"s": e.Record.Id}
+		for _, ref := range staffHistoryRefs {
+			n, err := e.App.CountRecords(ref.col, dbx.NewExp(ref.field+" = {:s}", p))
+			if err != nil {
+				return err
+			}
+			if n > 0 {
+				return stockErr(http.StatusBadRequest, ErrStaffInUse, nil)
+			}
+		}
 		if isActiveAdmin(e.Record) {
 			n, err := otherAdmins(e.App, e.Record.Id)
 			if err != nil {

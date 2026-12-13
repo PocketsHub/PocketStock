@@ -59,6 +59,7 @@ const (
 	ErrInvalidInput         = "invalid_input"
 	ErrNotFound             = "not_found"
 	ErrUnauthorized         = "unauthorized"
+	ErrStaffInUse           = "staff_in_use"
 )
 
 // ErrorCodes lists every error code.
@@ -67,6 +68,7 @@ var ErrorCodes = []string{
 	ErrInactiveHub, ErrInactiveVariant, ErrDiscountTooHigh, ErrReceiptRequired,
 	ErrSaleAlreadyCancelled, ErrLastAdmin, ErrMainHubExists, ErrMainHubLocked, ErrHubInUse,
 	ErrDigitsLocked, ErrInvalidPrefix, ErrHubRequired, ErrInactiveStaff, ErrInvalidInput, ErrNotFound, ErrUnauthorized,
+	ErrStaffInUse,
 }
 
 // Rule fragments shared by collection API rules.

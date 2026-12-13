@@ -3,6 +3,7 @@ package pocketstock
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -230,4 +231,51 @@ func TestSale_SuperuserFlag(t *testing.T) {
 	s, _ = f.App.FindRecordById(ColSales, body["id"].(string))
 	assertEq(t, s.GetString("seller"), f.SellerB.Id)
 	assertEq(t, s.GetBool("by_superuser"), false)
+}
+
+func TestSale_InactiveProduct(t *testing.T) {
+	f := newFixture(t)
+	f.Product.Set("active", false)
+	mustSave(t, f.App, f.Product)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 400)
+	assertEq(t, errCode(t, body), ErrInactiveVariant)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+	// stock movements are refused as well
+	code, body = f.do(t, http.MethodPost, "/api/stock/in", f.Admin, map[string]any{"lines": lines(Line{f.V1.Id, 1})})
+	assertEq(t, code, 400)
+	assertEq(t, errCode(t, body), ErrInactiveVariant)
+}
+
+func TestSale_ReceiptProtected(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 200)
+	url := "/api/files/" + ColSales + "/" + body["id"].(string) + "/" + body["receipt"].(string)
+
+	// no token: refused even for a staff member who can view the sale
+	code, _ = f.do(t, http.MethodGet, url, nil, nil)
+	assertEq(t, code, 404)
+	code, _ = f.do(t, http.MethodGet, url, f.SellerMain, nil)
+	assertEq(t, code, 404)
+
+	fileToken := func(as *core.Record) string {
+		code, tb := f.do(t, http.MethodPost, "/api/files/token", as, nil)
+		assertEq(t, code, 200)
+		return tb["token"].(string)
+	}
+	// a file token of a staff member who can view the sale works
+	req := httptest.NewRequest(http.MethodGet, url+"?token="+fileToken(f.SellerMain), nil)
+	code, _ = f.serve(t, req, nil)
+	assertEq(t, code, 200)
+	// a seller of another hub cannot view the sale, so their token is refused
+	req = httptest.NewRequest(http.MethodGet, url+"?token="+fileToken(f.SellerB), nil)
+	code, _ = f.serve(t, req, nil)
+	assertEq(t, code, 404)
 }

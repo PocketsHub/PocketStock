@@ -1,6 +1,7 @@
 package pocketstock
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -36,6 +37,32 @@ func TestMigration_SeedsAndCollections(t *testing.T) {
 	assertEq(t, len(mains), 1)
 	assertEq(t, app.Settings().Meta.AppName, "PocketStock")
 	assertEq(t, app.Settings().Batch.Enabled, true)
+
+	// no public sign-up on the unused default users collection
+	users, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if users.CreateRule != nil {
+		t.Fatalf("users.CreateRule = %q, want nil", *users.CreateRule)
+	}
+
+	// receipts are private files with a thumb
+	sales, err := app.FindCollectionByNameOrId(ColSales)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rf := sales.Fields.GetByName("receipt").(*core.FileField)
+	assertEq(t, rf.Protected, true)
+	assertEq(t, strings.Join(rf.Thumbs, ","), "200x200")
+}
+
+func TestMigration_UsersSignUpClosed(t *testing.T) {
+	f := newFixture(t)
+	code, _ := f.do(t, "POST", "/api/collections/users/records", nil, map[string]any{
+		"email": "x@example.com", "password": "12345678", "passwordConfirm": "12345678",
+	})
+	assertEq(t, code, 403)
 }
 
 func TestFixture_Builds(t *testing.T) {

@@ -44,12 +44,21 @@ func mergeLines(lines []Line) ([]Line, error) {
 	return out, nil
 }
 
-// loadActiveVariants returns the variants by id, failing on the first missing or inactive one.
+// loadActiveVariants returns the variants by id, failing on the first missing or inactive one
+// (a variant whose product is inactive counts as inactive).
 func loadActiveVariants(tx core.App, ids []string) (map[string]*core.Record, error) {
 	res := make(map[string]*core.Record, len(ids))
 	for _, id := range ids {
 		v, err := tx.FindRecordById(ColVariants, id)
 		if err != nil || !v.GetBool("active") {
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return nil, err
+			}
+			return nil, stockErr(400, ErrInactiveVariant, map[string]any{"variant": id})
+		}
+		// a deactivated product blocks all of its variants
+		p, err := tx.FindRecordById(ColProducts, v.GetString("product"))
+		if err != nil || !p.GetBool("active") {
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return nil, err
 			}

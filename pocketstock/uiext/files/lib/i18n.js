@@ -7,6 +7,7 @@ export const ERROR_CODES = [
   "inactive_hub", "inactive_variant", "discount_too_high", "receipt_required",
   "sale_already_cancelled", "last_admin", "main_hub_exists", "main_hub_locked", "hub_in_use",
   "digits_locked", "invalid_prefix", "hub_required", "inactive_staff", "invalid_input", "not_found", "unauthorized",
+  "staff_in_use",
 ];
 
 const dicts = { en, ar };

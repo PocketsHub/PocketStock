@@ -66,6 +66,7 @@ export default {
   "err.invalid_input": "Some of the values are invalid",
   "err.not_found": "Not found",
   "err.unauthorized": "Please sign in again",
+  "err.staff_in_use": "This staff member has recorded history and cannot be deleted. Deactivate them instead.",
   "nav.home": "Home",
   "common.note": "Note",
   "common.history": "History",

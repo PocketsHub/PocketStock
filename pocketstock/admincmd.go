@@ -19,6 +19,11 @@ func newAdminCmd(app core.App) *cobra.Command {
 			if len(args) != 3 {
 				return errors.New("expected arguments: <username> <password> <name>")
 			}
+			// a fresh install has only run the system migrations (app migrations run on serve),
+			// so apply the pending ones first; this is a no-op when they already ran
+			if err := app.RunAllMigrations(); err != nil {
+				return fmt.Errorf("failed to run migrations: %w", err)
+			}
 			col, err := app.FindCachedCollectionByNameOrId(ColStaff)
 			if err != nil {
 				return fmt.Errorf("failed to fetch %q collection: %w", ColStaff, err)

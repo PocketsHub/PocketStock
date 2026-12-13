@@ -51,8 +51,15 @@ func TestUIExt_Served(t *testing.T) {
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "pocketstock") {
 			t.Errorf("extensions.js: %d", rec.Code)
 		}
-		if rec := get("/_/extensions/pocketstock/lib/money.js"); rec.Code != 200 {
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
+			t.Errorf("extensions.js Cache-Control = %q, want no-cache", cc)
+		}
+		rec = get("/_/extensions/pocketstock/lib/money.js")
+		if rec.Code != 200 {
 			t.Errorf("money.js: %d", rec.Code)
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
+			t.Errorf("money.js Cache-Control = %q, want no-cache", cc)
 		}
 		return nil
 	}); err != nil {

@@ -66,6 +66,7 @@ export default {
   "err.invalid_input": "بعض القيم غير صالحة",
   "err.not_found": "غير موجود",
   "err.unauthorized": "يرجى تسجيل الدخول من جديد",
+  "err.staff_in_use": "لهذا الموظف سجلات محفوظة، لذا لا يمكن حذفه. قم بتعطيله بدلًا من ذلك.",
   "nav.home": "الرئيسية",
   "common.note": "ملاحظة",
   "common.history": "السجل",
