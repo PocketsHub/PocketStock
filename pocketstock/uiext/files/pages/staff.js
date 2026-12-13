@@ -1,4 +1,5 @@
 import { tr, errorText, getLang } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { can, loadHub } from "../lib/nav.js";
 import { field, loadHubs } from "../lib/historyView.js";
 import { validateStaff } from "../lib/adminlogic.js";
@@ -174,7 +175,7 @@ export function pageStaff() {
         { className: "ps-actions" },
         () => (data.isNew || isSelf() ? "" : t.button({ type: "button", className: "btn transparent danger", disabled: () => data.saving, onclick: askDelete }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("staff.delete")))),
         t.button({ type: "button", className: "btn transparent", onclick: () => { data.mode = "list"; } }, () => tr("common.cancel")),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
@@ -189,9 +190,8 @@ export function pageStaff() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header(
-        { className: "page-header" },
-        t.h5({}, () => tr("nav.staff")),
+      pageHeader(
+        "nav.staff",
         () => (can.manageAdmin && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("staff.new"))) : ""),
       ),
       body(),

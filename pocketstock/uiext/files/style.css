@@ -504,3 +504,76 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
   .ps-page .btn.sm.circle, .ps-sheet .btn.sm.circle { min-inline-size: 38px; min-block-size: 38px; }
   .ps-result { padding-block: 13px; }
 }
+
+/* ------------------------------------------------------------------ polish: headers, sections, empty states */
+
+.ps-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.ps-head-icon {
+  flex: 0 0 auto; display: grid; place-items: center; inline-size: 44px; block-size: 44px;
+  border-radius: 13px; font-size: 22px; color: var(--accentColor, #1055c9); background: var(--psTint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accentColor, #1055c9), transparent 85%);
+}
+.ps-head-text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; flex: 1 1 12rem; }
+.ps-head-sub { color: var(--surfaceTxtHintColor, #687278); font-size: 13.5px; line-height: 1.35; }
+.ps-head > .btn, .ps-head > button { margin-inline-start: auto; }
+@media (max-width: 640px) {
+  .ps-head-icon { inline-size: 38px; block-size: 38px; border-radius: 11px; font-size: 19px; }
+}
+
+.ps-section-title {
+  display: flex; align-items: center; gap: 8px; margin-block: 6px -4px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--surfaceTxtHintColor, #687278);
+}
+.ps-section-title i { font-size: 16px; color: var(--accentColor, #1055c9); }
+.ps-section-title::after { content: ""; flex: 1 1 auto; block-size: 1px; background: var(--psBorder); }
+.ps-form > .ps-section-title:first-child { margin-block-start: 0; }
+
+.ps-row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 14px; }
+.ps-optional {
+  display: inline-block; margin-inline-start: 4px; padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em; vertical-align: middle;
+  color: var(--surfaceTxtHintColor, #687278); background: var(--surfaceAlt2Color, #eceff3);
+}
+
+.ps-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 26px 16px; border: 1px dashed var(--psBorder); border-radius: 12px; color: var(--surfaceTxtHintColor, #687278);
+}
+.ps-empty i { font-size: 30px; color: color-mix(in srgb, var(--accentColor, #1055c9), transparent 40%); }
+.ps-empty p { margin: 0; }
+
+/* receipt photo picker */
+.ps-file-hidden { position: absolute !important; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; }
+.ps-photo-pick {
+  display: flex; align-items: center; justify-content: center; gap: 10px; inline-size: 100%; min-block-size: 64px;
+  padding: 14px; border: 1.5px dashed color-mix(in srgb, var(--accentColor, #1055c9), transparent 55%); border-radius: 12px;
+  background: var(--psTint); color: var(--accentColor, #1055c9); font: inherit; font-weight: 600; cursor: pointer;
+  transition: background var(--animationSpeed, 150ms), border-color var(--animationSpeed, 150ms);
+}
+.ps-photo-pick i { font-size: 22px; }
+.ps-photo-pick:hover, .ps-photo-pick:focus-visible { border-color: var(--accentColor, #1055c9); background: color-mix(in srgb, var(--accentColor, #1055c9), transparent 82%); }
+.ps-photo-pick.is-busy i { animation: ps-spin 0.9s linear infinite; }
+.ps-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ps-photo .ps-receipt-preview { margin: 0; max-block-size: 140px; }
+@keyframes ps-spin { to { transform: rotate(360deg); } }
+
+/* buttons with an icon keep it aligned with the text */
+.ps-page .btn > i + .txt, .ps-sheet .btn > i + .txt { margin-inline-start: 2px; }
+.ps-form > .ps-actions .btn { min-inline-size: 10rem; }
+
+/* gentle entrance for pages and cards */
+.ps-page .page-content { animation: ps-fade 220ms ease-out both; }
+@keyframes ps-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ps-designer-dl .btn { min-inline-size: 0; padding-inline: 10px; }
+
+/* keyboard focus that is easy to see */
+.ps-page :is(a, button, input, select, textarea):focus-visible,
+.ps-sheet :is(a, button, input, select, textarea):focus-visible,
+.ps-sidebar a:focus-visible, .ps-tabbar :is(a, button):focus-visible {
+  outline: 2px solid var(--accentColor, #1055c9); outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-page .page-content, .ps-sheet[open], .ps-scan-laser, .ps-photo-pick.is-busy i { animation: none !important; }
+  .ps-quick-link, .ps-tab, .ps-scan-big { transition: none !important; }
+}

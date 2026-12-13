@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can } from "../lib/nav.js";
 import { formatDate } from "../lib/historyView.js";
@@ -151,7 +152,7 @@ export function pageSales() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.sales"))),
+      pageHeader("nav.sales"),
       () => (allowed() ? list() : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );
@@ -167,7 +168,7 @@ export function pageSales() {
                 () => data.hubs.map((h) => t.option({ value: h.id, selected: () => data.hub === h.id }, h.name))))
           : "",
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
-      () => (!data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("sales.empty")) : ""),
+      () => (!data.loading && !data.items.length ? emptyState("ri-file-list-3-line", "sales.empty") : ""),
       t.div({ className: "ps-history ps-sales" }, () => data.items.map(row)),
       () =>
         data.pages > 1

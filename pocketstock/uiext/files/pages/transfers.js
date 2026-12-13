@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
@@ -79,7 +80,7 @@ export function pageTransfers() {
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length || !data.from || !data.to }, t.span({ className: "txt" }, () => tr("transfers.submit"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length || !data.from || !data.to }, t.i({ className: "ri-truck-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("transfers.submit"))),
       ),
     );
   }
@@ -88,7 +89,7 @@ export function pageTransfers() {
     return t.div(
       { className: "ps-history" },
       t.h6({}, () => tr("common.history")),
-      () => (data.history.length ? "" : t.p({ className: "txt-hint" }, () => tr("common.no_history"))),
+      () => (data.history.length ? "" : emptyState("ri-history-line", "common.no_history")),
       () =>
         data.history.map((r) =>
           t.div(
@@ -106,7 +107,7 @@ export function pageTransfers() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.transfers"))),
+      pageHeader("nav.transfers"),
       () => (can.transfer ? t.div({}, form(), historyView()) : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );

@@ -64,18 +64,18 @@ app.routes.fallbackPath = app.routes.homePath = "#/stock";
 // [href, nav key, icon, visible]
 const pages = [
   ["#/stock/levels", "nav.stock", "ri-stack-line", () => true],
-  ["#/stock/products", "nav.products", "ri-t-shirt-line", () => true],
-  ["#/stock/in", "nav.stockin", "ri-download-2-line", can("stockIn")],
-  ["#/stock/transfers", "nav.transfers", "ri-arrow-left-right-line", can("transfer")],
-  ["#/stock/sale", "nav.sale", "ri-shopping-cart-2-line", can("sell")],
-  ["#/stock/sales", "nav.sales", "ri-receipt-line", () => S.ready && (nav.can.sell || nav.can.cancelSale)],
-  ["#/stock/adjustments", "nav.adjustments", "ri-equalizer-line", can("adjust")],
+  ["#/stock/products", "nav.products", "ri-price-tag-3-line", () => true],
+  ["#/stock/in", "nav.stockin", "ri-inbox-archive-line", can("stockIn")],
+  ["#/stock/transfers", "nav.transfers", "ri-truck-line", can("transfer")],
+  ["#/stock/sale", "nav.sale", "ri-shopping-bag-3-line", can("sell")],
+  ["#/stock/sales", "nav.sales", "ri-file-list-3-line", () => S.ready && (nav.can.sell || nav.can.cancelSale)],
+  ["#/stock/adjustments", "nav.adjustments", "ri-scales-3-line", can("adjust")],
   ["#/stock/hubs", "nav.hubs", "ri-store-2-line", can("manageAdmin")],
   ["#/stock/staff", "nav.staff", "ri-team-line", can("manageAdmin")],
   ["#/stock/settings", "nav.settings", "ri-settings-3-line", can("manageAdmin")],
-  ["#/stock/reports", "nav.reports", "ri-bar-chart-box-line", can("reports")],
+  ["#/stock/reports", "nav.reports", "ri-line-chart-line", can("reports")],
   ["#/stock/scan", "nav.scan", "ri-qr-scan-2-line", () => true],
-  ["#/stock/labels", "nav.labels", "ri-barcode-line", () => true],
+  ["#/stock/labels", "nav.labels", "ri-barcode-box-line", () => true],
 ];
 
 // routes (pages from later tasks replace the placeholders)

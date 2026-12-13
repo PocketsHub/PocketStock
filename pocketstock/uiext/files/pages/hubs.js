@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { can } from "../lib/nav.js";
 import { field } from "../lib/historyView.js";
 
@@ -102,7 +103,7 @@ export function pageHubs() {
       t.div(
         { className: "ps-actions" },
         t.button({ type: "button", className: "btn transparent", onclick: () => { data.mode = "list"; } }, () => tr("common.cancel")),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
@@ -117,9 +118,8 @@ export function pageHubs() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header(
-        { className: "page-header" },
-        t.h5({}, () => tr("nav.hubs")),
+      pageHeader(
+        "nav.hubs",
         () => (can.manageAdmin && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("hubs.new"))) : ""),
       ),
       body(),

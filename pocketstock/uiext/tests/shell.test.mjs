@@ -84,3 +84,16 @@ test("service worker only handles GETs for the dashboard's own files", () => {
   assert.match(sw, /req\.method !== "GET"\) return/);
   assert.match(sw, /!url\.pathname\.startsWith\(scopeURL\.pathname\)\) return/);
 });
+
+test("page header icons come from the menu, and every page has a description", async () => {
+  const { navIcon } = await import("../files/lib/ui.js");
+  assert.equal(navIcon("nav.sale"), "ri-shopping-bag-3-line");
+  assert.equal(navIcon("nav.labels"), "ri-barcode-box-line");
+  assert.equal(navIcon("nav.unknown"), "ri-apps-2-line");
+  for (const g of GROUPS) for (const [, key] of g.items) {
+    if (key === "nav.home") continue;
+    const sub = "sub." + key.slice(4);
+    assert.ok(en[sub], "en " + sub);
+    assert.ok(ar[sub], "ar " + sub);
+  }
+});

@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can } from "../lib/nav.js";
 import { variantSearch } from "../lib/linePicker.js";
@@ -96,7 +97,7 @@ export function pageAdjustments() {
       field("adjustments.change", t.input({ type: "text", inputMode: "numeric", dir: "ltr", placeholder: "+5 / -3", value: () => data.change, oninput: (e) => (data.change = e.target.value) })),
       field("adjustments.reason", t.input({ type: "text", required: true, value: () => data.reason, oninput: (e) => (data.reason = e.target.value) })),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
-      t.div({ className: "ps-actions" }, t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("adjustments.submit")))),
+      t.div({ className: "ps-actions" }, t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-check-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("adjustments.submit")))),
     );
   }
 
@@ -105,7 +106,7 @@ export function pageAdjustments() {
     return t.div(
       { className: "ps-history" },
       t.h6({}, () => tr("common.history")),
-      () => (data.history.length ? "" : t.p({ className: "txt-hint" }, () => tr("common.no_history"))),
+      () => (data.history.length ? "" : emptyState("ri-history-line", "common.no_history")),
       () =>
         data.history.map((r) => {
           const v = r.expand?.variant;
@@ -124,7 +125,7 @@ export function pageAdjustments() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.adjustments"))),
+      pageHeader("nav.adjustments"),
       () => (can.adjust ? t.div({}, form(), historyView()) : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );

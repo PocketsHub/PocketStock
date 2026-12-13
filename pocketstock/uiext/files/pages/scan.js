@@ -1,3 +1,4 @@
+import { pageHeader } from "../lib/ui.js";
 // Scan page: point the camera at a label (or type a code) and see the item, its price and its stock,
 // with a shortcut to print its label. Read-only.
 import { tr, errorText } from "../lib/i18n.js";
@@ -57,7 +58,7 @@ export function pageScan() {
         { className: "ps-item-head" },
         p?.image
           ? t.img({ className: "ps-item-img", alt: "", src: app.pb.files.getURL(p, p.image, { thumb: "100x100" }) })
-          : t.div({ className: "ps-item-img ps-item-img-empty", ariaHidden: true }, t.i({ className: "ri-t-shirt-line" })),
+          : t.div({ className: "ps-item-img ps-item-img-empty", ariaHidden: true }, t.i({ className: "ri-price-tag-3-line" })),
         t.div(
           { className: "ps-item-main" },
           t.strong({ className: "ps-item-name" }, p?.name || ""),
@@ -112,7 +113,7 @@ export function pageScan() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.scan"))),
+      pageHeader("nav.scan"),
       t.div(
         { className: "ps-card ps-scan-hero" },
         t.button({ type: "button", className: "ps-scan-big", onclick: scan },

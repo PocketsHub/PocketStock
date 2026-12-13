@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { can, currentHub } from "../lib/nav.js";
 import { variantLabel } from "../lib/pickerlogic.js";
 import { loadHubs } from "../lib/historyView.js";
@@ -80,7 +81,7 @@ export function pageStock() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.stock"))),
+      pageHeader("nav.stock"),
       t.div(
         { className: "ps-toolbar" },
         t.div(

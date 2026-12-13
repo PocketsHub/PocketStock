@@ -13,30 +13,30 @@ export const GROUPS = [
   {
     key: "nav.group_sell",
     items: [
-      ["#/stock/sale", "nav.sale", "ri-shopping-cart-2-line", (c) => c.sell],
-      ["#/stock/sales", "nav.sales", "ri-receipt-line", (c) => c.sell || c.cancelSale],
+      ["#/stock/sale", "nav.sale", "ri-shopping-bag-3-line", (c) => c.sell],
+      ["#/stock/sales", "nav.sales", "ri-file-list-3-line", (c) => c.sell || c.cancelSale],
     ],
   },
   {
     key: "nav.group_stock",
     items: [
       ["#/stock/levels", "nav.stock", "ri-stack-line", () => true],
-      ["#/stock/in", "nav.stockin", "ri-download-2-line", (c) => c.stockIn],
-      ["#/stock/transfers", "nav.transfers", "ri-arrow-left-right-line", (c) => c.transfer],
-      ["#/stock/adjustments", "nav.adjustments", "ri-equalizer-line", (c) => c.adjust],
+      ["#/stock/in", "nav.stockin", "ri-inbox-archive-line", (c) => c.stockIn],
+      ["#/stock/transfers", "nav.transfers", "ri-truck-line", (c) => c.transfer],
+      ["#/stock/adjustments", "nav.adjustments", "ri-scales-3-line", (c) => c.adjust],
     ],
   },
   {
     key: "nav.group_catalog",
     items: [
-      ["#/stock/products", "nav.products", "ri-t-shirt-line", () => true],
-      ["#/stock/labels", "nav.labels", "ri-barcode-line", () => true],
+      ["#/stock/products", "nav.products", "ri-price-tag-3-line", () => true],
+      ["#/stock/labels", "nav.labels", "ri-barcode-box-line", () => true],
     ],
   },
   {
     key: "nav.group_admin",
     items: [
-      ["#/stock/reports", "nav.reports", "ri-bar-chart-box-line", (c) => c.reports],
+      ["#/stock/reports", "nav.reports", "ri-line-chart-line", (c) => c.reports],
       ["#/stock/hubs", "nav.hubs", "ri-store-2-line", (c) => c.manageAdmin],
       ["#/stock/staff", "nav.staff", "ri-team-line", (c) => c.manageAdmin],
       ["#/stock/settings", "nav.settings", "ri-settings-3-line", (c) => c.manageAdmin],
@@ -54,7 +54,7 @@ export function visibleGroups(can) {
 // The phone tab bar: 4 links around the scan button, plus "More".
 // Sellers (and admins) get "New sale"; everyone else gets "Products".
 export function tabItems(can) {
-  const fourth = can.sell ? ["#/stock/sale", "nav.sale_short", "ri-shopping-cart-2-line"] : ["#/stock/products", "nav.products", "ri-t-shirt-line"];
+  const fourth = can.sell ? ["#/stock/sale", "nav.sale_short", "ri-shopping-bag-3-line"] : ["#/stock/products", "nav.products", "ri-price-tag-3-line"];
   return [
     { href: "#/stock", key: "nav.home", icon: "ri-home-5-line" },
     { href: "#/stock/levels", key: "nav.stock_short", icon: "ri-stack-line" },

@@ -1,4 +1,5 @@
 import { tr, errorText, getLang } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { can, currentHub } from "../lib/nav.js";
 import { formatMoney } from "../lib/money.js";
 import { todayUTC, reportQuery, normalizeReport, summarizeStock, lowRows } from "../lib/reportlogic.js";
@@ -13,15 +14,15 @@ function name() {
 // quick action tiles, filtered by role
 function quickLinks() {
   const links = [
-    ["#/stock/sale", "nav.sale", "ri-shopping-cart-2-line", () => can.sell],
+    ["#/stock/sale", "nav.sale", "ri-shopping-bag-3-line", () => can.sell],
     ["#/stock/scan", "nav.scan", "ri-qr-scan-2-line", () => true],
-    ["#/stock/in", "nav.stockin", "ri-download-2-line", () => can.stockIn],
-    ["#/stock/transfers", "nav.transfers", "ri-arrow-left-right-line", () => can.transfer],
+    ["#/stock/in", "nav.stockin", "ri-inbox-archive-line", () => can.stockIn],
+    ["#/stock/transfers", "nav.transfers", "ri-truck-line", () => can.transfer],
     ["#/stock/levels", "nav.stock", "ri-stack-line", () => true],
-    ["#/stock/sales", "nav.sales", "ri-receipt-line", () => can.sell || can.cancelSale],
-    ["#/stock/labels", "nav.labels", "ri-barcode-line", () => true],
-    ["#/stock/adjustments", "nav.adjustments", "ri-equalizer-line", () => can.adjust],
-    ["#/stock/reports", "home.view_reports", "ri-bar-chart-box-line", () => can.reports],
+    ["#/stock/sales", "nav.sales", "ri-file-list-3-line", () => can.sell || can.cancelSale],
+    ["#/stock/labels", "nav.labels", "ri-barcode-box-line", () => true],
+    ["#/stock/adjustments", "nav.adjustments", "ri-scales-3-line", () => can.adjust],
+    ["#/stock/reports", "home.view_reports", "ri-line-chart-line", () => can.reports],
   ];
   return t.div({ className: "ps-card" }, t.h6({}, () => tr("home.quick")),
     t.div({ className: "ps-quick" }, () => links.filter((l) => l[3]()).map(([href, key, icon]) =>
@@ -80,7 +81,7 @@ function staffView() {
       () => (!currentHub() && !data.loading ? t.p({ className: "txt-hint" }, () => tr("home.no_hub")) : ""),
       t.div({ className: "ps-tiles" },
         () => tile(tr("home.units"), String(sum().units), "tone-accent", "ri-stack-line"),
-        () => tile(tr("home.variants"), String(sum().variants), "tone-info", "ri-t-shirt-line"),
+        () => tile(tr("home.variants"), String(sum().variants), "tone-info", "ri-price-tag-3-line"),
         () => tile(tr("home.low"), String(sum().low), sum().low ? "tone-warning" : "", "ri-alarm-warning-line"),
         () => tile(tr("home.out"), String(sum().zero), sum().zero ? "tone-danger" : "", "ri-close-circle-line")),
       t.h6({}, () => tr("home.low_list")),
@@ -135,7 +136,7 @@ export function pageSoon(navKey) {
       { className: "page ps-page" },
       t.div(
         { className: "page-content" },
-        t.header({ className: "page-header" }, t.h5({}, () => tr(navKey))),
+        pageHeader(navKey),
         t.p({ className: "ps-soon" }, () => tr("soon.title") + " - " + tr("soon.text")),
       ),
     );

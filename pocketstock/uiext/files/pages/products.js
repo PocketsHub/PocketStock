@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { formatMoney, parseMoney } from "../lib/money.js";
 import { can } from "../lib/nav.js";
 import { newId, priceRange, singleRows } from "../lib/catalog.js";
@@ -239,7 +240,7 @@ export function pageProducts() {
       t.div(
         { className: "ps-actions" },
         t.button({ type: "button", className: "btn transparent", onclick: closeForm }, () => (data.isNew ? tr("common.cancel") : tr("common.done"))),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
@@ -268,7 +269,7 @@ export function pageProducts() {
         ),
       ),
       () => (data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : ""),
-      () => (!data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("products.empty")) : ""),
+      () => (!data.loading && !data.items.length ? emptyState("ri-price-tag-3-line", "products.empty") : ""),
       t.div(
         { className: "ps-table-wrap" },
         () =>
@@ -307,9 +308,8 @@ export function pageProducts() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header(
-        { className: "page-header" },
-        t.h5({}, () => tr("nav.products")),
+      pageHeader(
+        "nav.products",
         () => (can.editProducts && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.new"))) : ""),
       ),
       () => (data.mode === "form" && can.editProducts ? formView() : listView()),

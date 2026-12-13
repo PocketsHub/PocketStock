@@ -1,3 +1,4 @@
+import { pageHeader } from "../lib/ui.js";
 // Barcode labels page: pick items (search or scan), set how many labels each, design and print.
 import { tr } from "../lib/i18n.js";
 import { formatMoney } from "../lib/money.js";
@@ -46,8 +47,7 @@ export function pageLabels() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.labels"))),
-      t.p({ className: "txt-hint ps-lead" }, () => tr("labels.lead")),
+      pageHeader("nav.labels"),
       t.div(
         { className: "ps-card" },
         t.h6({}, () => tr("labels.items")),
