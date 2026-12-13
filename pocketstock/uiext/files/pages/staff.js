@@ -1,5 +1,6 @@
 import { tr, errorText, getLang } from "../lib/i18n.js";
 import { pageHeader } from "../lib/ui.js";
+import { innerScreen } from "../lib/sheet.js";
 import { can, loadHub } from "../lib/nav.js";
 import { field, loadHubs } from "../lib/historyView.js";
 import { validateStaff } from "../lib/adminlogic.js";
@@ -23,6 +24,8 @@ export function pageStaff() {
     }
     data.loading = false;
   }
+
+  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
 
   function openForm(s) {
     data.error = "";

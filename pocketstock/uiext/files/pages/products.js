@@ -1,5 +1,6 @@
 import { tr, errorText } from "../lib/i18n.js";
 import { pageHeader, emptyState } from "../lib/ui.js";
+import { innerScreen } from "../lib/sheet.js";
 import { formatMoney, parseMoney } from "../lib/money.js";
 import { can } from "../lib/nav.js";
 import { newId, priceRange, singleRows } from "../lib/catalog.js";
@@ -158,8 +159,9 @@ export function pageProducts() {
 
   function closeForm() {
     data.mode = "list";
-    load();
+    load().then(() => screen.restore());
   }
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: closeForm });
 
   // barcode labels for the product's active variants (or one variant)
   function printLabels(p, variants) {

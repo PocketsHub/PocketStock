@@ -1,5 +1,6 @@
 import { tr, errorText } from "../lib/i18n.js";
 import { pageHeader } from "../lib/ui.js";
+import { innerScreen } from "../lib/sheet.js";
 import { can } from "../lib/nav.js";
 import { field } from "../lib/historyView.js";
 
@@ -16,6 +17,8 @@ export function pageHubs() {
     }
     data.loading = false;
   }
+
+  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
 
   function openForm(h) {
     data.error = "";

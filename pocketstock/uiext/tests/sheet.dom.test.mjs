@@ -115,3 +115,29 @@ test("the back arrow goes to the previous screen, or Home when there is none", {
   await tick();
   assert.equal(w.location.hash, "#/stock");
 });
+
+test("a form over a list is its own screen: Back returns to the list at its scroll position", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const w = phone();
+  w.requestAnimationFrame = globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+  w.document.body.innerHTML = '<div class="page ps-page"><div class="page-content"></div></div>';
+  const pg = w.document.querySelector(".ps-page");
+  const { innerScreen } = await import("../files/lib/sheet.js");
+  const data = store({ mode: "list" });
+  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+  pg.scrollTop = 300;
+  const before = w.history.length;
+  data.mode = "form";
+  await tick();
+  assert.equal(pg.scrollTop, 0);
+  assert.equal(w.history.length, before + 1);
+  w.history.back(); // the phone's Back
+  await tick();
+  assert.equal(data.mode, "list");
+  assert.equal(pg.scrollTop, 300);
+  // closing it with Cancel takes its step back too
+  data.mode = "form";
+  await tick();
+  data.mode = "list";
+  await tick(80);
+  assert.equal(w.history.state?.psForm, undefined);
+});

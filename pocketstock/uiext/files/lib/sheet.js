@@ -118,3 +118,51 @@ function dragToClose(dlg, head, close) {
   head.addEventListener("pointerup", end);
   head.addEventListener("pointercancel", end);
 }
+
+// A screen inside a page, such as a form over its list, behaves like its own screen: it opens at the
+// top, the phone's Back returns to the list (touch screens), and the list comes back where it was.
+//   const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => (data.mode = "list") });
+//   screen.restore() // after a list reload, to put the scroll position back again
+export function innerScreen({ isOpen, onBack }) {
+  let pushed = false;
+  let saved = [0, 0];
+  const scrollers = () => [document.querySelector(".ps-page.page"), document.querySelector(".ps-page .page-content")];
+  const restore = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    scrollers().forEach((el, i) => { if (el) el.scrollTop = saved[i]; });
+  }));
+  const onPop = () => {
+    if (history.state?.psForm) return;
+    pushed = false;
+    window.removeEventListener("popstate", onPop);
+    onBack();
+  };
+  const leave = () => { // left the page with the form open: the step no longer belongs to a live form
+    pushed = false;
+    window.removeEventListener("popstate", onPop);
+    window.removeEventListener("hashchange", leave);
+  };
+  let wasOpen = false;
+  watch(() => !!isOpen(), (open) => {
+    if (open === wasOpen) return;
+    wasOpen = open;
+    if (open) {
+      saved = scrollers().map((el) => el?.scrollTop || 0);
+      scrollers().forEach((el) => { if (el) el.scrollTop = 0; });
+      if (backCloses() && !pushed) {
+        history.pushState({ ...(history.state || {}), psForm: 1 }, "");
+        pushed = true;
+        window.addEventListener("popstate", onPop);
+        window.addEventListener("hashchange", leave);
+      }
+    } else {
+      if (pushed) {
+        pushed = false;
+        window.removeEventListener("popstate", onPop);
+        window.removeEventListener("hashchange", leave);
+        if (history.state?.psForm) history.back();
+      }
+      restore();
+    }
+  });
+  return { restore };
+}
