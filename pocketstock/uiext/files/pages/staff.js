@@ -25,7 +25,7 @@ export function pageStaff() {
     data.loading = false;
   }
 
-  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
 
   // each opened form gets a number, so a save that answers late only touches the form it came from
   let formSeq = 0;
@@ -61,7 +61,7 @@ export function pageStaff() {
     if (pw) Object.assign(body, { password: data.password, passwordConfirm: data.passwordConfirm });
     data.saving = true;
     const seq = formSeq;
-    const here = () => seq === formSeq && data.mode === "form";
+    const here = () => screen.alive() && seq === formSeq && data.mode === "form";
     try {
       const col = app.pb.collection("staff");
       const self = !data.isNew && app.pb.authStore.record?.id === data.id;

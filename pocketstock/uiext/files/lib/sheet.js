@@ -153,6 +153,7 @@ function dragToClose(dlg, head, close) {
 // top, the phone's Back returns to the list (touch screens), and the list comes back where it was.
 //   const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => (data.mode = "list") });
 //   screen.restore() // after a list reload, to put the scroll position back again
+//   screen.alive()   // false once the page was left
 export function innerScreen({ isOpen, onBack }) {
   let pushed = false;
   let dead = false;
@@ -208,5 +209,5 @@ export function innerScreen({ isOpen, onBack }) {
       restore();
     }
   });
-  return { restore };
+  return { restore, alive: () => !dead };
 }

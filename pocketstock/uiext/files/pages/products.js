@@ -141,7 +141,7 @@ export function pageProducts() {
     }
     data.saving = true;
     const seq = formSeq;
-    const here = () => seq === formSeq && data.mode === "form"; // still on the form that was saved
+    const here = () => screen.alive() && seq === formSeq && data.mode === "form"; // still on the form that was saved
     try {
       const batch = app.pb.createBatch();
       if (data.isNew) batch.collection("products").create(productBody());
@@ -154,11 +154,16 @@ export function pageProducts() {
       app.toasts.success(tr("products.saved"));
       const id = data.id;
       if (here()) {
-        const p = await app.pb.collection("products").getOne(id);
-        const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${id}"`, sort: "code" });
-        if (here()) openForm({ ...p, variants });
+        data.isNew = false; // saved: a second Save updates it
+        try {
+          const p = await app.pb.collection("products").getOne(id);
+          const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${id}"`, sort: "code" });
+          if (here()) openForm({ ...p, variants });
+        } catch (_) {
+          if (here()) data.mode = "list"; // saved, but couldn't be shown again: back to the list
+        }
       }
-      load(); // closed (Back) while saving: the list shows the saved product
+      if (screen.alive()) load(); // closed (Back) while saving: the list shows the saved product
     } catch (err) {
       if (here()) data.error = errorText(err);
       else app.toasts.error(errorText(err)); // the form is gone: say so where it can be seen

@@ -18,7 +18,7 @@ export function pageHubs() {
     data.loading = false;
   }
 
-  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
 
   // each opened form gets a number, so a save that answers late only touches the form it came from
   let formSeq = 0;
@@ -40,7 +40,7 @@ export function pageHubs() {
     }
     data.saving = true;
     const seq = formSeq;
-    const here = () => seq === formSeq && data.mode === "form";
+    const here = () => screen.alive() && seq === formSeq && data.mode === "form";
     try {
       // type is never sent: new hubs are secondary (the server default for new hubs from the UI), existing ones keep theirs
       if (data.isNew) await app.pb.collection("hubs").create({ name, type: "secondary", active: data.active });
