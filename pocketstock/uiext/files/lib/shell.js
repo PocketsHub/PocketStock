@@ -94,10 +94,22 @@ function openMore(toggleLang) {
         installEntry("btn secondary"),
         t.button({ type: "button", className: "btn secondary", onclick: () => { toggleLang(); } },
           t.i({ className: "ri-translate-2", ariaHidden: true }), t.span({ className: "txt" }, () => tr("lang.toggle"))),
-        t.button({ type: "button", className: "btn transparent danger", onclick: () => { close(); app.pb.authStore.clear(); } },
+        t.button({ type: "button", className: "btn transparent danger", onclick: () => signOut(close) },
           t.i({ className: "ri-logout-circle-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("header.logout")))),
     ],
   });
+}
+
+// Sign out after the sheet's Back step has been taken back, so that step can't undo the move to the login page.
+function signOut(close) {
+  const done = () => app.pb.authStore.clear();
+  if (history.state?.psSheet) {
+    window.addEventListener("popstate", done, { once: true });
+    close();
+  } else {
+    close();
+    done();
+  }
 }
 
 function tabbar(toggleLang) {

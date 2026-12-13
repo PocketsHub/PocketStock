@@ -37,6 +37,12 @@ export async function install() {
   }
 }
 
+// Where a long press may still open the system menu (copy/paste) in the installed app. Pure, for tests.
+export function allowsContextMenu(target) {
+  return !!target?.closest?.("input, textarea, [contenteditable], .ps-code, .txt-code, code, .ps-hist-item, .ps-sale-detail")
+    || !!globalThis.getSelection?.()?.toString();
+}
+
 function addHead(tag, attrs) {
   const sel = Object.entries(attrs).filter(([k]) => k === "rel" || k === "name").map(([k, v]) => `${tag}[${k}="${v}"]`)[0];
   if (sel && document.head.querySelector(sel)) return;
@@ -57,11 +63,21 @@ export function setupPwa(base) {
   addHead("meta", { name: "mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "apple-mobile-web-app-title", content: "PocketStock" });
   addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
+  // the phone's status bar takes the header's colour, and numbers (prices, stock) don't turn into phone links
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accentColor").trim() || "#1055c9";
+  addHead("meta", { name: "theme-color", content: accent });
+  addHead("meta", { name: "format-detection", content: "telephone=no" });
 
   const media = window.matchMedia?.("(display-mode: standalone), (display-mode: minimal-ui)");
   state.standalone = !!(media?.matches || navigator.standalone);
-  media?.addEventListener?.("change", (e) => (state.standalone = e.matches));
-  document.documentElement.classList.toggle("ps-standalone", state.standalone);
+  const markStandalone = () => document.documentElement.classList.toggle("ps-standalone", state.standalone);
+  media?.addEventListener?.("change", (e) => { state.standalone = e.matches; markStandalone(); });
+  markStandalone();
+
+  // installed on a phone: a long press shows no browser menu, except where text is typed or selected
+  document.addEventListener("contextmenu", (e) => {
+    if (state.standalone && globalThis.matchMedia?.("(pointer: coarse)").matches && !allowsContextMenu(e.target)) e.preventDefault();
+  });
 
   if (window.__psInstallPrompt) state.prompt = window.__psInstallPrompt;
   window.addEventListener("beforeinstallprompt", (e) => {

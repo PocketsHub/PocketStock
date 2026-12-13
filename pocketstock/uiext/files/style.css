@@ -68,7 +68,7 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
   opacity: 0.82; cursor: pointer; transition: background var(--animationSpeed, 150ms), opacity var(--animationSpeed, 150ms);
 }
 .ps-nav-link i { font-size: 18px; line-height: 1; }
-.ps-nav-link:hover, .ps-nav-link:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor, transparent 88%); }
+.ps-nav-link:focus-visible, .ps-nav-link:active { opacity: 1; background: color-mix(in srgb, currentColor, transparent 88%); }
 .ps-nav-link.active { opacity: 1; background: color-mix(in srgb, currentColor, transparent 80%); }
 .ps-sidebar-foot { display: flex; flex-direction: column; gap: 2px; padding-block-start: 10px; margin-block-start: 10px; border-block-start: 1px solid color-mix(in srgb, currentColor, transparent 80%); }
 
@@ -170,7 +170,8 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
 .ps-hero-title { margin: 0; font-size: clamp(1.3rem, 4vw, 1.75rem); line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
 .ps-hero-hub { display: inline-flex; align-items: center; gap: 6px; opacity: 0.9; }
 .ps-hero-cta.btn { background: var(--surfaceColor, #fff); color: var(--psAccentTxt); font-weight: 700; border-radius: 999px; padding-inline: 18px; }
-.ps-hero-cta.btn:hover { background: color-mix(in srgb, var(--surfaceColor, #fff), var(--accentColor, #1055c9) 8%); }
+@media (hover: hover) { .ps-nav-link:hover { opacity: 1; background: color-mix(in srgb, currentColor, transparent 88%); } }
+@media (hover: hover) { .ps-hero-cta.btn:hover { background: color-mix(in srgb, var(--surfaceColor, #fff), var(--accentColor, #1055c9) 8%); } }
 
 /* stat tiles */
 .ps-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 10px; margin-block: 8px 16px; }
@@ -200,8 +201,9 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
   transition: border-color var(--animationSpeed, 150ms), transform var(--animationSpeed, 150ms), background var(--animationSpeed, 150ms);
 }
 .ps-quick-link i { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 10px; font-size: 19px; color: var(--psAccentTxt); background: var(--psTint); }
-.ps-quick-link:hover, .ps-quick-link:focus-visible { border-color: color-mix(in srgb, var(--accentColor, #1055c9), transparent 55%); background: var(--surfaceColor, #fff); }
-.ps-quick-link:active { transform: scale(0.98); }
+.ps-quick-link:focus-visible { border-color: color-mix(in srgb, var(--accentColor, #1055c9), transparent 55%); background: var(--surfaceColor, #fff); }
+.ps-quick-link:active { transform: scale(0.98); background: var(--surfaceColor, #fff); }
+@media (hover: hover) { .ps-quick-link:hover { border-color: color-mix(in srgb, var(--accentColor, #1055c9), transparent 55%); background: var(--surfaceColor, #fff); } }
 
 /* toolbar + search */
 .ps-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-block-end: 14px; }
@@ -231,7 +233,8 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
   display: flex; align-items: center; gap: 10px; inline-size: 100%; text-align: start;
   padding: 10px 10px; background: none; border: 0; border-radius: 8px; cursor: pointer; color: inherit; font: inherit;
 }
-.ps-result:hover, .ps-result:focus-visible { background: var(--surfaceAlt1Color, #f3f3f3); }
+@media (hover: hover) { .ps-result:hover { background: var(--surfaceAlt1Color, #f3f3f3); } }
+.ps-result:focus-visible, .ps-result:active { background: var(--surfaceAlt1Color, #f3f3f3); }
 .ps-result-label { flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
 .ps-result-add { color: var(--psAccentTxt); font-size: 18px; }
 
@@ -288,7 +291,8 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
 .ps-table-wrap { overflow-x: auto; border-radius: 12px; }
 .ps-table td, .ps-table th { white-space: nowrap; text-align: start; }
 .ps-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surfaceAlt1Color, #f8f9fa); }
-.ps-table tbody tr:hover td { background: var(--surfaceAlt1Color, #f8f9fa); }
+@media (hover: hover) { .ps-table tbody tr:hover td { background: var(--surfaceAlt1Color, #f8f9fa); } }
+.ps-table tbody tr:active td { background: var(--surfaceAlt1Color, #f8f9fa); }
 .ps-cell-title { white-space: normal !important; }
 .ps-cell-title > span { vertical-align: middle; }
 .ps-cell-actions { text-align: end !important; }
@@ -367,6 +371,7 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
   background: var(--surfaceAlt1Color, #f8f9fa); color: inherit; text-decoration: none; font-weight: 600; font-size: 12.5px; line-height: 1.25;
 }
 .ps-more-link i { font-size: 22px; color: var(--psAccentTxt); }
+.ps-more-link:active { transform: scale(0.97); background: var(--psTint); }
 .ps-more-link.active { border-color: var(--accentColor, #1055c9); background: var(--psTint); }
 .ps-more-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-block-start: 6px; border-block-start: 1px solid var(--psBorder); }
 .ps-more-actions .btn { flex: 1 1 9rem; }
@@ -583,7 +588,8 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
   transition: background var(--animationSpeed, 150ms), border-color var(--animationSpeed, 150ms);
 }
 .ps-photo-pick i { font-size: 22px; }
-.ps-photo-pick:hover, .ps-photo-pick:focus-visible { border-color: var(--accentColor, #1055c9); background: color-mix(in srgb, var(--accentColor, #1055c9), transparent 82%); }
+@media (hover: hover) { .ps-photo-pick:hover { border-color: var(--accentColor, #1055c9); } }
+.ps-photo-pick:focus-visible, .ps-photo-pick:active { border-color: var(--accentColor, #1055c9); background: color-mix(in srgb, var(--accentColor, #1055c9), transparent 82%); }
 .ps-photo-pick.is-busy i { animation: ps-spin 0.9s linear infinite; }
 .ps-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ps-photo .ps-receipt-preview { margin: 0; max-block-size: 140px; }
@@ -594,8 +600,10 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
 .ps-form > .ps-actions .btn { min-inline-size: 10rem; }
 /* one colour for every main action: form submit, page "New" buttons, Print, scan Done */
 :is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger) { background: var(--accentColor, #1055c9); color: var(--accentTxtColor, #fff); }
-:is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger):hover,
-.ps-scan-done.btn:hover { background: color-mix(in srgb, var(--accentColor, #1055c9), black 10%); }
+@media (hover: hover) {
+  :is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger):hover,
+  .ps-scan-done.btn:hover { background: color-mix(in srgb, var(--accentColor, #1055c9), black 10%); }
+}
 :is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger):active,
 .ps-scan-done.btn:active { background: color-mix(in srgb, var(--accentColor, #1055c9), black 18%); }
 @media (max-width: 640px) {
@@ -634,3 +642,29 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
 :where(.ps-page, .ps-sheet) :where(input, select, textarea):where(:not(.field *)):focus { border-color: var(--accentColor, #1055c9); background: var(--surfaceColor, #fff); }
 :where(.ps-page, .ps-sheet) :where(input, select, textarea):where(:not(.field *))::placeholder { color: var(--surfaceTxtHintColor, #888); }
 [data-color-scheme="dark"] :where(.ps-page, .ps-sheet) :where(input, select, textarea) { color-scheme: dark; }
+
+/* ------------------------------------------------------------------ feels like an installed app */
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body.ps-shell, .ps-sheet { -webkit-tap-highlight-color: transparent; }
+/* no double-tap zoom delay on controls; pinch zoom still works for anyone who needs it */
+:is(.ps-page, .ps-sheet, .ps-tabbar, .ps-sidebar) :is(a, button, label, input, select, textarea, .ps-line) { touch-action: manipulation; }
+/* menus, buttons and headings are not text to select, and a long press on them opens no browser menu */
+:is(.ps-tabbar, .ps-sidebar, .ps-sheet-head, .ps-head, .ps-hero, .ps-tiles, .ps-quick, .ps-more-grid, .ps-more-actions,
+    .ps-stepper, .ps-seg, .ps-section-title, .ps-scan-view, .ps-scan-big, .ps-preview-nav, .ps-totals),
+:is(.ps-page, .ps-sheet) :is(button, .btn, label, .ps-sale-head) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+:is(.ps-page, .ps-sheet, .ps-tabbar, .ps-sidebar) :is(a, img) { -webkit-user-drag: none; }
+/* only the page scrolls, with no pull-to-refresh and no bounce of the whole window */
+html.ps-standalone, html.ps-standalone body { overscroll-behavior: none; }
+.ps-page .page-content, .ps-page.page { overscroll-behavior-y: contain; }
+/* the installed app has no browser around it: the header reaches under the status bar */
+html.ps-standalone body.ps-shell .app-header { min-block-size: calc(52px + env(safe-area-inset-top)); }
+
+/* a sheet follows the finger while it is dragged down by its handle */
+.ps-sheet.is-dragging { transition: none !important; }
+.ps-sheet.is-settling { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (max-width: 640px) {
+  .ps-sheet-head { touch-action: none; cursor: grab; }
+}
