@@ -11,9 +11,13 @@
 // onChange(lines) fires on every change with the merged, valid lines ([] when empty/invalid).
 import { tr } from "./i18n.js";
 import { addRow, removeRow, rowsToLines, pricedLines, overStock, withinStock, parseQty, stockMap, available, searchFilter, variantLabel } from "./pickerlogic.js";
+import { scanButton } from "./scanner.js";
+import { findByCode, singleVariant } from "./lookup.js";
 
 // Search box + result list. onPick(variantRecord) gets the record with expand.product.
-export function variantSearch({ onPick, placeholder }) {
+// The camera button scans a label: a code that names one variant is picked straight away, anything
+// else is put in the search box. scanContinuous keeps the camera open to scan item after item.
+export function variantSearch({ onPick, placeholder, scanContinuous = false }) {
   const s = store({ q: "", results: [], busy: false, searched: false });
   let timer;
   let seq = 0;
@@ -45,20 +49,38 @@ export function variantSearch({ onPick, placeholder }) {
     s.results = [];
     s.searched = false;
   }
+  async function scanned(code) {
+    let v = null;
+    try {
+      v = singleVariant(await findByCode(code));
+    } catch (_) { /* fall back to a text search */ }
+    if (v) {
+      pick(v);
+      return { ok: true };
+    }
+    s.q = code;
+    run();
+    return { ok: false, message: tr("scan.not_found", { code }) };
+  }
   return t.div(
     { className: "ps-search-box" },
-    t.input({
-      type: "search", className: "ps-search", autocomplete: "off",
-      placeholder: placeholder || (() => tr("picker.search")),
-      value: () => s.q,
-      oninput: (e) => { s.q = e.target.value; clearTimeout(timer); timer = setTimeout(run, 250); },
-    }),
+    t.div(
+      { className: "ps-search-row" },
+      t.i({ className: "ri-search-line ps-search-icon", ariaHidden: true }),
+      t.input({
+        type: "search", autocomplete: "off",
+        placeholder: placeholder || (() => tr("picker.search")),
+        value: () => s.q,
+        oninput: (e) => { s.q = e.target.value; clearTimeout(timer); timer = setTimeout(run, 250); },
+      }),
+      scanButton({ onCode: scanned, continuous: scanContinuous }),
+    ),
     () =>
       s.results.length
         ? t.ul(
             { className: "ps-results" },
             s.results.map((v) =>
-              t.li({ rid: v.id }, t.button({ type: "button", className: "ps-result", onclick: () => pick(v) }, t.span({ className: "ps-code txt-code" }, v.code), " ", variantLabel(v))),
+              t.li({ rid: v.id }, t.button({ type: "button", className: "ps-result", onclick: () => pick(v) }, t.span({ className: "ps-code txt-code" }, v.code), t.span({ className: "ps-result-label" }, variantLabel(v)), t.i({ className: "ri-add-circle-line ps-result-add", ariaHidden: true }))),
             ),
           )
         : "",
@@ -91,6 +113,13 @@ export function linePicker({ hubId, onChange, withPrice = false, capToAvailable 
 
   function rowView(row) {
     const bad = () => row.quantity <= 0 || (capToAvailable && overStock(row, d.stock));
+    // the +/- buttons write the same text the quantity box would get
+    const step = (n) => {
+      const q = Math.max(1, (row.quantity || 0) + n);
+      row.text = String(q);
+      row.quantity = parseQty(row.text);
+      emit();
+    };
     return t.div(
       { rid: row.variant, className: "ps-line" },
       t.div(
@@ -99,18 +128,23 @@ export function linePicker({ hubId, onChange, withPrice = false, capToAvailable 
         t.span({ className: "ps-line-label" }, row.label),
         t.small({ className: "txt-hint" }, () => tr("picker.available", { n: available(d.stock, row.variant) })),
       ),
-      t.input({
-        type: "text", inputMode: "numeric", className: () => "ps-qty" + (bad() ? " invalid" : ""), "aria-label": () => tr("picker.qty"),
-        value: () => row.text,
-        oninput: (e) => { row.text = e.target.value; row.quantity = parseQty(e.target.value); emit(); },
-      }),
+      t.div(
+        { className: "ps-stepper" },
+        t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("picker.less"), "aria-label": () => tr("picker.less"), disabled: () => row.quantity <= 1, onclick: () => step(-1) }, t.i({ className: "ri-subtract-line", ariaHidden: true })),
+        t.input({
+          type: "text", inputMode: "numeric", className: () => "ps-qty" + (bad() ? " invalid" : ""), "aria-label": () => tr("picker.qty"),
+          value: () => row.text,
+          oninput: (e) => { row.text = e.target.value; row.quantity = parseQty(e.target.value); emit(); },
+        }),
+        t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("picker.more"), "aria-label": () => tr("picker.more"), onclick: () => step(1) }, t.i({ className: "ri-add-line", ariaHidden: true })),
+      ),
       t.button({ type: "button", className: "btn sm transparent danger circle", title: () => tr("picker.remove"), onclick: () => { d.rows = removeRow(d.rows, row.variant); emit(); } }, t.i({ className: "ri-delete-bin-line" })),
     );
   }
 
   const el = t.div(
     { className: "ps-picker" },
-    variantSearch({ onPick: (v) => { d.rows = addRow(d.rows, v); emit(); } }),
+    variantSearch({ onPick: (v) => { d.rows = addRow(d.rows, v); emit(); }, scanContinuous: true }),
     () => (d.rows.length ? t.div({ className: "ps-lines" }, d.rows.map(rowView)) : t.p({ className: "txt-hint" }, () => tr("picker.empty"))),
   );
 

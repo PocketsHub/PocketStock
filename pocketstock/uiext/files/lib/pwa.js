@@ -1,0 +1,83 @@
+// Install support ("Add to Home Screen"): manifest + icons + service worker registration, and the
+// install prompt state used by the "Install app" menu entry.
+
+// What the install entry should offer: "installed" (already running as an app), "prompt" (the
+// browser gave us its install prompt), "ios" (Safari: Share > Add to Home Screen) or "menu" (use
+// the browser menu). Pure, for tests.
+export function installMode({ standalone, hasPrompt, ua }) {
+  if (standalone) return "installed";
+  if (hasPrompt) return "prompt";
+  if (/iphone|ipad|ipod/i.test(ua || "") || (/macintosh/i.test(ua || "") && /mobile/i.test(ua || ""))) return "ios";
+  return "menu";
+}
+
+// The dashboard root ("/_/") that the service worker controls, from the page address.
+export function scopePath(href) {
+  return new URL(".", String(href).split("#")[0]).pathname;
+}
+
+const state = typeof store === "function"
+  ? store({ prompt: null, standalone: false })
+  : { prompt: null, standalone: false };
+
+export function mode() {
+  return installMode({ standalone: state.standalone, hasPrompt: !!state.prompt, ua: navigator.userAgent });
+}
+
+export async function install() {
+  const p = state.prompt;
+  if (!p) return false;
+  state.prompt = null;
+  window.__psInstallPrompt = null;
+  p.prompt();
+  try {
+    return (await p.userChoice)?.outcome === "accepted";
+  } catch (_) {
+    return false;
+  }
+}
+
+function addHead(tag, attrs) {
+  const sel = Object.entries(attrs).filter(([k]) => k === "rel" || k === "name").map(([k, v]) => `${tag}[${k}="${v}"]`)[0];
+  if (sel && document.head.querySelector(sel)) return;
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  document.head.appendChild(el);
+}
+
+// base(path) -> URL of an extension file
+export function setupPwa(base) {
+  // edge-to-edge on phones with a notch; the shell pads itself with the safe-area insets
+  const vp = document.head.querySelector('meta[name="viewport"]');
+  if (vp && !vp.content.includes("viewport-fit")) vp.content += ", viewport-fit=cover";
+
+  addHead("link", { rel: "manifest", href: base("manifest.json") });
+  addHead("link", { rel: "apple-touch-icon", href: base("icons/apple-touch-icon.png") });
+  addHead("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+  addHead("meta", { name: "mobile-web-app-capable", content: "yes" });
+  addHead("meta", { name: "apple-mobile-web-app-title", content: "PocketStock" });
+  addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
+
+  const media = window.matchMedia?.("(display-mode: standalone), (display-mode: minimal-ui)");
+  state.standalone = !!(media?.matches || navigator.standalone);
+  media?.addEventListener?.("change", (e) => (state.standalone = e.matches));
+  document.documentElement.classList.toggle("ps-standalone", state.standalone);
+
+  if (window.__psInstallPrompt) state.prompt = window.__psInstallPrompt;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); // show our own "Install app" entry instead of the mini-infobar
+    state.prompt = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    state.prompt = null;
+    window.__psInstallPrompt = null;
+    state.standalone = true;
+  });
+
+  // service workers need https (or localhost); without one the app still works, just not installable
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker
+      .register(base("sw.js"), { scope: scopePath(window.location.href), updateViaCache: "none" })
+      .catch((err) => console.warn("PocketStock: service worker not registered", err));
+  }
+}

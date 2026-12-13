@@ -61,6 +61,20 @@ func TestUIExt_Served(t *testing.T) {
 		if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
 			t.Errorf("money.js Cache-Control = %q, want no-cache", cc)
 		}
+		rec = get("/_/extensions/pocketstock/sw.js")
+		if rec.Code != 200 {
+			t.Errorf("sw.js: %d", rec.Code)
+		}
+		if h := rec.Header().Get("Service-Worker-Allowed"); h != "/_/" {
+			t.Errorf("sw.js Service-Worker-Allowed = %q, want /_/", h)
+		}
+		rec = get("/_/extensions/pocketstock/manifest.json")
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "PocketStock") {
+			t.Errorf("manifest.json: %d", rec.Code)
+		}
+		if h := rec.Header().Get("Service-Worker-Allowed"); h != "" {
+			t.Errorf("manifest.json has Service-Worker-Allowed %q", h)
+		}
 		return nil
 	}); err != nil {
 		t.Fatal(err)

@@ -2,6 +2,10 @@ import { tr, errorText } from "../lib/i18n.js";
 import { formatMoney, parseMoney } from "../lib/money.js";
 import { can } from "../lib/nav.js";
 import { newId, priceRange, singleRows } from "../lib/catalog.js";
+import { scanButton } from "../lib/scanner.js";
+import { findByCode } from "../lib/lookup.js";
+import { openLabelDesigner } from "../lib/labelDesigner.js";
+import { labelItem } from "../lib/labels.js";
 
 const emptyRow = () => ({ key: newId(), id: "", code: "", name: "", size: "", color: "", price: "", active: true });
 
@@ -156,12 +160,35 @@ export function pageProducts() {
     load();
   }
 
+  // barcode labels for the product's active variants (or one variant)
+  function printLabels(p, variants) {
+    const live = variants.filter((v) => v.active && v.code);
+    if (!live.length) return;
+    openLabelDesigner(live.map((v) => labelItem(v, p, formatMoney(v.price, data.currency))), () => tr("labels.title_for", { name: p.name }));
+  }
+
+  // a scanned code shows that product in the list (a variant code finds its product)
+  async function scanned(code) {
+    let q = code;
+    try {
+      const found = await findByCode(code, { includeInactive: true });
+      if (found?.variant) q = found.variant.expand?.product?.code || code;
+      else if (found?.product) q = found.product.code;
+      if (found && !data.showInactive && !(found.variant?.expand?.product || found.product)?.active) data.showInactive = true;
+    } catch (_) { /* plain text search */ }
+    data.q = q;
+    load();
+  }
+
   const field = (label, ...children) => t.div({ className: "field" }, t.label({}, () => tr(label)), ...children);
 
   function rowView(row) {
     return t.div(
       { rid: row.key, className: "ps-variant-row" },
       row.code ? t.span({ className: "ps-code txt-code" }, row.code) : "",
+      row.code && row.id
+        ? t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("labels.print_label"), "aria-label": () => tr("labels.print_label"), onclick: () => printLabels({ name: data.name }, [{ id: row.id, code: row.code, name: row.name, size: row.size, color: row.color, price: parseMoney(row.price) ?? 0, active: true }]) }, t.i({ className: "ri-barcode-line", ariaHidden: true }))
+        : "",
       () =>
         data.hasSizes
         ? [
@@ -228,7 +255,12 @@ export function pageProducts() {
       {},
       t.div(
         { className: "ps-toolbar" },
-        t.input({ type: "search", className: "ps-search", placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => { data.q = e.target.value; clearTimeout(data._t); data._t = setTimeout(load, 250); } }),
+        t.div(
+          { className: "ps-search-row ps-search" },
+          t.i({ className: "ri-search-line ps-search-icon", ariaHidden: true }),
+          t.input({ type: "search", placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => { data.q = e.target.value; clearTimeout(data._t); data._t = setTimeout(load, 250); } }),
+          scanButton({ onCode: scanned }),
+        ),
         t.div(
           { className: "field ps-inline" },
           t.input({ id: "ps-inactive", type: "checkbox", className: "switch", checked: () => data.showInactive, onchange: (e) => { data.showInactive = e.target.checked; load(); } }),
@@ -242,18 +274,24 @@ export function pageProducts() {
         () =>
           data.items.length
             ? t.table(
-                { className: "table ps-table" },
+                { className: "table ps-table ps-cards" },
                 t.thead({}, t.tr({}, t.th({}, () => tr("products.code")), t.th({}, () => tr("products.name")), t.th({}, () => tr("products.variants")), t.th({}, () => tr("products.price")), t.th({}))),
                 t.tbody(
                   {},
                   data.items.map((p) =>
                     t.tr(
                       { rid: p.id, className: p.active ? "" : "faded" },
-                      t.td({ className: "txt-code" }, p.code),
-                      t.td({}, p.name, p.active ? "" : t.small({ className: "txt-hint" }, " (" + tr("products.inactive") + ")")),
-                      t.td({}, String(p.variants.filter((v) => v.active).length)),
-                      t.td({}, priceText(p)),
-                      t.td({}, can.editProducts ? t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("products.edit"), onclick: () => edit(p) }, t.i({ className: "ri-edit-line" })) : ""),
+                      t.td({ className: "txt-code ps-cell-code", "html-data-label": () => tr("products.code") }, p.code),
+                      t.td({ className: "ps-cell-title", "html-data-label": () => tr("products.name") },
+                        p.image ? t.img({ className: "ps-row-thumb", alt: "", loading: "lazy", src: app.pb.files.getURL(p, p.image, { thumb: "100x100" }) }) : "",
+                        t.span({}, p.name), p.active ? "" : t.small({ className: "txt-hint" }, " (" + tr("products.inactive") + ")")),
+                      t.td({ "html-data-label": () => tr("products.variants") }, String(p.variants.filter((v) => v.active).length)),
+                      t.td({ className: "ps-cell-price", "html-data-label": () => tr("products.price") }, priceText(p)),
+                      t.td(
+                        { className: "ps-cell-actions" },
+                        t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("labels.print_labels"), "aria-label": () => tr("labels.print_labels"), disabled: !p.variants.some((v) => v.active), onclick: () => printLabels(p, p.variants) }, t.i({ className: "ri-barcode-line", ariaHidden: true })),
+                        can.editProducts ? t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("products.edit"), "aria-label": () => tr("products.edit"), onclick: () => edit(p) }, t.i({ className: "ri-edit-line", ariaHidden: true })) : "",
+                      ),
                     ),
                   ),
                 ),

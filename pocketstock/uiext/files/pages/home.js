@@ -1,4 +1,4 @@
-import { tr, errorText } from "../lib/i18n.js";
+import { tr, errorText, getLang } from "../lib/i18n.js";
 import { can, currentHub } from "../lib/nav.js";
 import { formatMoney } from "../lib/money.js";
 import { todayUTC, reportQuery, normalizeReport, summarizeStock, lowRows } from "../lib/reportlogic.js";
@@ -10,19 +10,22 @@ function name() {
   return r?.name || r?.username || r?.email || "";
 }
 
-// quick action links, filtered by role
+// quick action tiles, filtered by role
 function quickLinks() {
   const links = [
-    ["#/stock/sale", "nav.sale", () => can.sell],
-    ["#/stock/in", "nav.stockin", () => can.stockIn],
-    ["#/stock/transfers", "nav.transfers", () => can.transfer],
-    ["#/stock/levels", "nav.stock", () => true],
-    ["#/stock/sales", "nav.sales", () => true],
-    ["#/stock/adjustments", "nav.adjustments", () => can.adjust],
-    ["#/stock/reports", "home.view_reports", () => can.reports],
+    ["#/stock/sale", "nav.sale", "ri-shopping-cart-2-line", () => can.sell],
+    ["#/stock/scan", "nav.scan", "ri-qr-scan-2-line", () => true],
+    ["#/stock/in", "nav.stockin", "ri-download-2-line", () => can.stockIn],
+    ["#/stock/transfers", "nav.transfers", "ri-arrow-left-right-line", () => can.transfer],
+    ["#/stock/levels", "nav.stock", "ri-stack-line", () => true],
+    ["#/stock/sales", "nav.sales", "ri-receipt-line", () => can.sell || can.cancelSale],
+    ["#/stock/labels", "nav.labels", "ri-barcode-line", () => true],
+    ["#/stock/adjustments", "nav.adjustments", "ri-equalizer-line", () => can.adjust],
+    ["#/stock/reports", "home.view_reports", "ri-bar-chart-box-line", () => can.reports],
   ];
   return t.div({ className: "ps-card" }, t.h6({}, () => tr("home.quick")),
-    t.div({ className: "ps-quick" }, () => links.filter((l) => l[2]()).map(([href, key]) => t.a({ href, className: "btn transparent" }, () => tr(key)))));
+    t.div({ className: "ps-quick" }, () => links.filter((l) => l[3]()).map(([href, key, icon]) =>
+      t.a({ href, className: "ps-quick-link" }, t.i({ className: icon, ariaHidden: true }), t.span({}, () => tr(key))))));
 }
 
 function adminView() {
@@ -45,8 +48,8 @@ function adminView() {
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       () => (data.loading ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : ""),
       t.div({ className: "ps-tiles" },
-        t.div({ className: "ps-tile" }, t.small({ className: "txt-hint" }, () => tr("reports.net")), t.strong({ className: "ps-num" }, () => money(data.report.totals.net))),
-        t.div({ className: "ps-tile" }, t.small({ className: "txt-hint" }, () => tr("reports.count")), t.strong({ className: "ps-num" }, () => String(data.report.totals.count)))),
+        t.div({ className: "ps-tile tone-accent" }, t.i({ className: "ri-money-dollar-circle-line ps-tile-icon", ariaHidden: true }), t.small({ className: "txt-hint" }, () => tr("reports.net")), t.strong({ className: "ps-num" }, () => money(data.report.totals.net))),
+        t.div({ className: "ps-tile tone-success" }, t.i({ className: "ri-receipt-line ps-tile-icon", ariaHidden: true }), t.small({ className: "txt-hint" }, () => tr("reports.count")), t.strong({ className: "ps-num" }, () => String(data.report.totals.count)))),
       () => (!data.loading && !data.error && !data.report.byHub.length ? t.p({ className: "txt-hint" }, () => tr("reports.empty")) : ""),
       () => (data.report.byHub.length
         ? dataTable([
@@ -69,17 +72,17 @@ function staffView() {
     data.loading = false;
   })();
   const sum = () => summarizeStock(data.rows);
-  const tile = (label, value, cls = "") => t.div({ className: "ps-tile " + cls }, t.small({ className: "txt-hint" }, label), t.strong({ className: "ps-num" }, value));
+  const tile = (label, value, cls = "", icon = "") => t.div({ className: "ps-tile " + cls }, icon ? t.i({ className: icon + " ps-tile-icon", ariaHidden: true }) : "", t.small({ className: "txt-hint" }, label), t.strong({ className: "ps-num" }, value));
   return t.div({},
     t.div({ className: "ps-card" },
       t.h6({}, () => tr("home.my_stock")),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       () => (!currentHub() && !data.loading ? t.p({ className: "txt-hint" }, () => tr("home.no_hub")) : ""),
       t.div({ className: "ps-tiles" },
-        () => tile(tr("home.units"), String(sum().units)),
-        () => tile(tr("home.variants"), String(sum().variants)),
-        () => tile(tr("home.low"), String(sum().low)),
-        () => tile(tr("home.out"), String(sum().zero))),
+        () => tile(tr("home.units"), String(sum().units), "tone-accent", "ri-stack-line"),
+        () => tile(tr("home.variants"), String(sum().variants), "tone-info", "ri-t-shirt-line"),
+        () => tile(tr("home.low"), String(sum().low), sum().low ? "tone-warning" : "", "ri-alarm-warning-line"),
+        () => tile(tr("home.out"), String(sum().zero), sum().zero ? "tone-danger" : "", "ri-close-circle-line")),
       t.h6({}, () => tr("home.low_list")),
       () => {
         const low = lowRows(data.rows);
@@ -93,17 +96,31 @@ function staffView() {
     quickLinks());
 }
 
+function todayText() {
+  try {
+    return new Date().toLocaleDateString(getLang() === "ar" ? "ar" : "en", { weekday: "long", day: "numeric", month: "long", numberingSystem: "latn" });
+  } catch (_) {
+    return new Date().toDateString();
+  }
+}
+
 export function pageHome() {
   app.store.title = tr("app.name");
   return t.div(
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.home"))),
       t.div(
-        { className: "ps-card" },
-        t.p({ className: "txt-lg" }, () => tr("home.welcome", { name: name() })),
-        t.p({ className: "txt-hint" }, () => (currentHub() ? tr("home.hub", { hub: currentHub().name }) : "")),
+        { className: "ps-hero" },
+        t.div(
+          { className: "ps-hero-text" },
+          t.small({ className: "ps-hero-date" }, () => todayText()),
+          t.h4({ className: "ps-hero-title" }, () => tr("home.welcome", { name: name() })),
+          () => (currentHub() ? t.span({ className: "ps-hero-hub" }, t.i({ className: "ri-store-2-line", ariaHidden: true }), t.span({}, () => tr("home.hub", { hub: currentHub().name }))) : ""),
+        ),
+        () => (can.sell
+          ? t.a({ href: "#/stock/sale", className: "btn ps-hero-cta" }, t.i({ className: "ri-add-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("nav.sale")))
+          : t.a({ href: "#/stock/scan", className: "btn ps-hero-cta" }, t.i({ className: "ri-qr-scan-2-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("nav.scan")))),
       ),
       () => (can.reports ? adminView() : staffView()),
     ),

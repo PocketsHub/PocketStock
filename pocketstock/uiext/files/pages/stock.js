@@ -1,7 +1,8 @@
 import { tr, errorText } from "../lib/i18n.js";
 import { can, currentHub } from "../lib/nav.js";
 import { variantLabel } from "../lib/pickerlogic.js";
-import { loadHubs, field } from "../lib/historyView.js";
+import { loadHubs } from "../lib/historyView.js";
+import { scanButton } from "../lib/scanner.js";
 
 export function pageStock() {
   app.store.title = tr("app.name");
@@ -48,7 +49,7 @@ export function pageStock() {
     if (!list.length) return t.p({ className: "txt-hint" }, () => tr("stock.empty"));
     const showTotal = cols.length > 1;
     return t.table(
-      { className: "table ps-table" },
+      { className: "table ps-table ps-cards" },
       t.thead(
         {},
         t.tr(
@@ -64,10 +65,10 @@ export function pageStock() {
         list.map((v) =>
           t.tr(
             { rid: v.id },
-            t.td({ className: "txt-code" }, v.code),
-            t.td({}, variantLabel(v)),
-            cols.map((h) => t.td({ className: "ps-num" + (qty(v, h) === 0 ? " faded" : "") }, String(qty(v, h)))),
-            showTotal ? t.td({ className: "ps-num" }, t.strong({}, String(cols.reduce((n, h) => n + qty(v, h), 0)))) : "",
+            t.td({ className: "txt-code ps-cell-code", "html-data-label": () => tr("products.code") }, v.code),
+            t.td({ className: "ps-cell-title", "html-data-label": () => tr("products.name") }, variantLabel(v)),
+            cols.map((h) => t.td({ className: "ps-num" + (qty(v, h) === 0 ? " faded ps-zero" : ""), "html-data-label": h.name }, String(qty(v, h)))),
+            showTotal ? t.td({ className: "ps-num ps-cell-total", "html-data-label": () => tr("stock.total") }, t.strong({}, String(cols.reduce((n, h) => n + qty(v, h), 0)))) : "",
           ),
         ),
       ),
@@ -82,7 +83,12 @@ export function pageStock() {
       t.header({ className: "page-header" }, t.h5({}, () => tr("nav.stock"))),
       t.div(
         { className: "ps-toolbar" },
-        t.input({ type: "search", className: "ps-search", placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => (data.q = e.target.value) }),
+        t.div(
+          { className: "ps-search-row ps-search" },
+          t.i({ className: "ri-search-line ps-search-icon", ariaHidden: true }),
+          t.input({ type: "search", placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => (data.q = e.target.value) }),
+          scanButton({ onCode: (code) => { data.q = code; } }),
+        ),
         () =>
           can.manageAdmin
             ? t.select(
