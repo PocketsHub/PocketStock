@@ -3,6 +3,7 @@ package pocketstock
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"github.com/pocketbase/pocketbase/core"
 )
@@ -19,6 +20,8 @@ type Movement struct {
 	Kind, RefField, RefId string
 	Actor                 *Actor
 }
+
+var validRefFields = map[string]bool{"ref_sale": true, "ref_transfer": true, "ref_stock_in": true, "ref_adjustment": true}
 
 // mergeLines validates lines and sums duplicates, keeping first-appearance order.
 func mergeLines(lines []Line) ([]Line, error) {
@@ -63,6 +66,12 @@ func changeStock(tx core.App, hubId, variantId string, delta int, mv Movement) e
 	if delta == 0 {
 		return stockErr(400, ErrInvalidLines, nil)
 	}
+	if (mv.RefField == "") != (mv.RefId == "") {
+		return fmt.Errorf("changeStock: ref field %q and ref id %q must be set together", mv.RefField, mv.RefId)
+	}
+	if mv.RefField != "" && !validRefFields[mv.RefField] {
+		return fmt.Errorf("changeStock: invalid ref field %q", mv.RefField)
+	}
 	row, err := tx.FindFirstRecordByFilter(ColStock, "hub = {:h} && variant = {:v}", map[string]any{"h": hubId, "v": variantId})
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -99,7 +108,7 @@ func changeStock(tx core.App, hubId, variantId string, delta int, mv Movement) e
 	m.Set("variant", variantId)
 	m.Set("change", delta)
 	m.Set("kind", mv.Kind)
-	if mv.RefField != "" && mv.RefId != "" {
+	if mv.RefField != "" {
 		m.Set(mv.RefField, mv.RefId)
 	}
 	if mv.Actor != nil {

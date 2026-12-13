@@ -94,3 +94,43 @@ func TestChangeStock_ZeroAndInactiveVariants(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestChangeStock_RefValidation(t *testing.T) {
+	f := newFixture(t)
+	for _, mv := range []Movement{
+		{Kind: KindAdjustment, RefField: "change", RefId: "x"},
+		{Kind: KindAdjustment, RefField: "bogus", RefId: "x"},
+		{Kind: KindAdjustment, RefField: "ref_sale"},
+		{Kind: KindAdjustment, RefId: "x"},
+	} {
+		err := f.App.RunInTransaction(func(tx core.App) error {
+			return changeStock(tx, f.MainHub.Id, f.V1.Id, 1, mv)
+		})
+		if err == nil {
+			t.Fatalf("want error for %+v", mv)
+		}
+		var ae *router.ApiError
+		if errors.As(err, &ae) {
+			t.Fatalf("want plain error, got ApiError for %+v", mv)
+		}
+	}
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+	assertEq(t, f.ledgerSum(t, f.MainHub, f.V1), 10)
+
+	col, _ := f.App.FindCollectionByNameOrId(ColStockIns)
+	si := core.NewRecord(col)
+	si.Set("hub", f.MainHub.Id)
+	mustSave(t, f.App, si)
+	err := f.App.RunInTransaction(func(tx core.App) error {
+		return changeStock(tx, f.MainHub.Id, f.V1.Id, 1, Movement{Kind: KindStockIn, RefField: "ref_stock_in", RefId: si.Id})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := f.App.FindFirstRecordByFilter(ColMovements, "ref_stock_in = {:r}", map[string]any{"r": si.Id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEq(t, m.GetInt("change"), 1)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 11)
+}
