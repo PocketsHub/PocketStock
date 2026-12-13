@@ -3,7 +3,9 @@ package pocketstock
 import (
 	"testing"
 
+	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
+	"github.com/pocketbase/pocketbase/tools/filesystem"
 )
 
 func TestMigration_SeedsAndCollections(t *testing.T) {
@@ -70,17 +72,107 @@ func TestFixture_HTTPAuthAndRules(t *testing.T) {
 	assertEq(t, code, 200)
 }
 
+// tinyPNG is a valid 1x1 PNG used as a sale receipt.
+var tinyPNG = []byte{
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+	0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+	0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xff, 0xff, 0x3f,
+	0x00, 0x05, 0xfe, 0x02, 0xfe, 0xa7, 0x35, 0x81, 0x84, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+	0x44, 0xae, 0x42, 0x60, 0x82,
+}
+
+func countFor(t *testing.T, f *fixture, col string, as *core.Record) int {
+	t.Helper()
+	code, body := f.do(t, "GET", "/api/collections/"+col+"/records", as, nil)
+	assertEq(t, code, 200)
+	return len(body["items"].([]any))
+}
+
 func TestRoleRules_ByRole(t *testing.T) {
 	f := newFixture(t)
+	app := f.App
+
 	// staff list: admin sees everyone, a seller only self
-	_, body := f.do(t, "GET", "/api/collections/staff/records", f.Admin, nil)
-	assertEq(t, len(body["items"].([]any)), 5)
-	_, body = f.do(t, "GET", "/api/collections/staff/records", f.SellerB, nil)
-	assertEq(t, len(body["items"].([]any)), 1)
-	// sales visible only to sellers/admin: keeper sees none, and sellers of other hubs none
-	_, body = f.do(t, "GET", "/api/collections/sales/records", f.KeeperMain, nil)
-	assertEq(t, len(body["items"].([]any)), 0)
-	// stock_ins list rule: keeper allowed, seller not (both empty here, but must not error)
-	code, _ := f.do(t, "GET", "/api/collections/stock_ins/records", f.SellerMain, nil)
-	assertEq(t, code, 200)
+	assertEq(t, countFor(t, f, ColStaff, f.Admin), 5)
+	assertEq(t, countFor(t, f, ColStaff, f.SellerB), 1)
+
+	// seed a sale at hub B (saved through app.Save, with a real PNG receipt)
+	salesCol, _ := app.FindCollectionByNameOrId(ColSales)
+	sale := core.NewRecord(salesCol)
+	sale.Set("hub", f.HubB.Id)
+	sale.Set("seller", f.SellerB.Id)
+	sale.Set("client_name", "John")
+	sale.Set("client_phone", "+212 600000000")
+	receipt, err := filesystem.NewFileFromBytes(tinyPNG, "receipt.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sale.Set("receipt", receipt)
+	sale.Set("status", "completed")
+	mustSave(t, app, sale)
+
+	itemsCol, _ := app.FindCollectionByNameOrId(ColSaleItems)
+	item := core.NewRecord(itemsCol)
+	item.Set("sale", sale.Id)
+	item.Set("variant", f.V1.Id)
+	item.Set("quantity", 1)
+	mustSave(t, app, item)
+
+	for _, col := range []string{ColSales, ColSaleItems} {
+		assertEq(t, countFor(t, f, col, f.SellerB), 1)    // seller of same hub
+		assertEq(t, countFor(t, f, col, f.Admin), 1)      // admin
+		assertEq(t, countFor(t, f, col, f.SellerMain), 0) // seller of another hub
+		assertEq(t, countFor(t, f, col, f.KeeperB), 0)    // keeper, even same hub
+		assertEq(t, countFor(t, f, col, f.KeeperMain), 0) // keeper
+	}
+
+	// seed a stock_in at the main hub
+	siCol, _ := app.FindCollectionByNameOrId(ColStockIns)
+	si := core.NewRecord(siCol)
+	si.Set("hub", f.MainHub.Id)
+	mustSave(t, app, si)
+	siiCol, _ := app.FindCollectionByNameOrId(ColStockInItems)
+	sii := core.NewRecord(siiCol)
+	sii.Set("stock_in", si.Id)
+	sii.Set("variant", f.V1.Id)
+	sii.Set("quantity", 3)
+	mustSave(t, app, sii)
+
+	for _, col := range []string{ColStockIns, ColStockInItems} {
+		assertEq(t, countFor(t, f, col, f.KeeperMain), 1)
+		assertEq(t, countFor(t, f, col, f.Admin), 1)
+		assertEq(t, countFor(t, f, col, f.SellerMain), 0)
+		assertEq(t, countFor(t, f, col, f.SellerB), 0)
+	}
+
+	// transfers: Main -> B, and B -> C (does not touch Main)
+	hubsCol, _ := app.FindCollectionByNameOrId(ColHubs)
+	hubC := core.NewRecord(hubsCol)
+	hubC.Set("name", "C")
+	hubC.Set("type", "secondary")
+	hubC.Set("active", true)
+	mustSave(t, app, hubC)
+
+	trCol, _ := app.FindCollectionByNameOrId(ColTransfers)
+	triCol, _ := app.FindCollectionByNameOrId(ColTransferItems)
+	mkTransfer := func(from, to *core.Record) {
+		tr := core.NewRecord(trCol)
+		tr.Set("from_hub", from.Id)
+		tr.Set("to_hub", to.Id)
+		mustSave(t, app, tr)
+		tri := core.NewRecord(triCol)
+		tri.Set("transfer", tr.Id)
+		tri.Set("variant", f.V1.Id)
+		tri.Set("quantity", 1)
+		mustSave(t, app, tri)
+	}
+	mkTransfer(f.MainHub, f.HubB)
+	mkTransfer(f.HubB, hubC)
+
+	for _, col := range []string{ColTransfers, ColTransferItems} {
+		assertEq(t, countFor(t, f, col, f.KeeperB), 2)    // touches B in both
+		assertEq(t, countFor(t, f, col, f.KeeperMain), 1) // only Main -> B
+		assertEq(t, countFor(t, f, col, f.Admin), 2)
+		assertEq(t, countFor(t, f, col, f.SellerB), 0)
+	}
 }
