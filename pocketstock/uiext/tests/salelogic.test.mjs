@@ -4,14 +4,16 @@ import { validPhone, receiptProblem, discountValue, MAX_RECEIPT_BYTES } from "..
 import { parseMoney } from "../files/lib/money.js";
 
 test("phone", () => {
-  for (const ok of ["0612345678", "+212 612 345 678"]) assert.equal(validPhone(ok), true);
-  for (const bad of ["", "  ", "06-12", "abc", "06.12"]) assert.equal(validPhone(bad), false);
+  for (const ok of ["0612345678", "+212 600 000 000", "123456"]) assert.equal(validPhone(ok), true);
+  for (const bad of ["", "  ", "06-12", "abc", "06.12", "123", "1+2", "++5", "+12345", "1".repeat(21)]) assert.equal(validPhone(bad), false);
 });
 test("receipt", () => {
   assert.equal(receiptProblem(null), null);
   assert.equal(receiptProblem({ type: "image/png", size: 10 }), null);
   assert.equal(receiptProblem({ type: "application/pdf", size: 10 }), "type");
   assert.equal(receiptProblem({ type: "", size: 10 }), "type");
+  for (const bad of ["image/gif", "image/svg+xml", "image/bmp"]) assert.equal(receiptProblem({ type: bad, size: 10 }), "type");
+  for (const ok of ["image/heic", "image/webp", "image/jpeg"]) assert.equal(receiptProblem({ type: ok, size: 10 }), null);
   assert.equal(receiptProblem({ type: "image/jpeg", size: MAX_RECEIPT_BYTES + 1 }), "size");
   assert.equal(receiptProblem({ type: "image/jpeg", size: MAX_RECEIPT_BYTES }), null);
 });

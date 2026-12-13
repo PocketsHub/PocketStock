@@ -4,7 +4,7 @@ import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
 import { loadHubs, field } from "../lib/historyView.js";
 import { computeTotals, formatMoney, parseMoney } from "../lib/money.js";
-import { validPhone, receiptProblem, discountValue } from "../lib/salelogic.js";
+import { validPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
 
 export function pageSale() {
   app.store.title = tr("app.name");
@@ -121,7 +121,7 @@ export function pageSale() {
       value: () => data.dtext, oninput: (e) => (data.dtext = e.target.value),
     });
 
-  fileInput = t.input({ type: "file", accept: "image/*", capture: "environment", onchange: onFile });
+  fileInput = t.input({ type: "file", accept: RECEIPT_TYPES.join(","), capture: "environment", onchange: onFile });
 
   function form() {
     return t.form(

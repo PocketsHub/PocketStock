@@ -1,17 +1,19 @@
 // Pure helpers for the sale form (testable under node).
 
 export const MAX_RECEIPT_BYTES = 5 << 20;
+// the only image types the receipt field accepts (psmigrations init)
+export const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
-// same pattern as the server: digits, plus and spaces only
+// same pattern as the server (route_sales.go): optional leading +, then 6-20 digits/spaces
 export function validPhone(text) {
   const s = String(text ?? "").trim();
-  return s !== "" && /^[0-9+ ]+$/.test(s);
+  return /^\+?[0-9 ]{6,20}$/.test(s);
 }
 
 // -> null when ok, else "type" | "size"
 export function receiptProblem(file) {
   if (!file) return null;
-  if (!/^image\//.test(file.type || "")) return "type";
+  if (!RECEIPT_TYPES.includes(file.type)) return "type";
   if (file.size > MAX_RECEIPT_BYTES) return "size";
   return null;
 }
