@@ -19,6 +19,7 @@ const loaded = (async () => {
     "#/stock/hubs": (await import(base("pages/hubs.js"))).pageHubs,
     "#/stock/staff": (await import(base("pages/staff.js"))).pageStaff,
     "#/stock/settings": (await import(base("pages/settings.js"))).pageSettings,
+    "#/stock/reports": (await import(base("pages/reports.js"))).pageReports,
   };
 
   // language: staff.language, else localStorage, else en

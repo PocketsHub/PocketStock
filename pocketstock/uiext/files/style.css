@@ -52,3 +52,13 @@ html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh A
 .ps-form select { max-inline-size: 100%; }
 .ps-roles { display: flex; flex-direction: column; gap: 4px; }
 .ps-roles h6 { margin: 0 0 4px; }
+.ps-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; margin-block: 8px 16px; }
+.ps-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--baseAlt2Color, #ddd); border-radius: 6px; min-inline-size: 0; overflow-wrap: anywhere; }
+.ps-tile strong { font-size: 1.15em; }
+.ps-field { display: flex; flex-direction: column; gap: 2px; flex: 1 1 8rem; min-inline-size: 0; }
+.ps-field input, .ps-field select { max-inline-size: 100%; inline-size: 100%; box-sizing: border-box; }
+.ps-report-section { margin-block-end: 16px; }
+.ps-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ps-card { max-inline-size: 60rem; margin-block-end: 16px; }
+.ps-filters { align-items: flex-end; }
+.ps-field select { block-size: auto; min-block-size: 0; max-block-size: 2.75rem; }
