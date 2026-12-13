@@ -94,7 +94,7 @@ export function pageTransfers() {
         data.history.map((r) =>
           t.div(
             { rid: r.id, className: "ps-hist-item" },
-            t.div({ className: "ps-hist-head" }, t.strong({}, hubName(r.from_hub) + (getLang() === "ar" ? " ← " : " → ") + hubName(r.to_hub)), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
+            t.div({ className: "ps-hist-head" }, t.strong({}, t.bdi({}, hubName(r.from_hub)), getLang() === "ar" ? " ← " : " → ", t.bdi({}, hubName(r.to_hub))), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
             r.note ? t.div({ className: "txt-hint" }, r.note) : "",
             t.ul({ className: "ps-hist-lines" }, (data.items[r.id] || []).map((s) => t.li({}, s))),
           ),
