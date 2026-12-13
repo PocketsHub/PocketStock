@@ -192,6 +192,7 @@ export function pageStaff() {
       { className: "page-content" },
       pageHeader(
         "nav.staff",
+        { back: () => (data.mode === "form" ? () => { data.mode = "list"; } : null) },
         () => (can.manageAdmin && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("staff.new"))) : ""),
       ),
       body(),

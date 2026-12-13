@@ -292,7 +292,7 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
 .ps-table td, .ps-table th { white-space: nowrap; text-align: start; }
 .ps-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surfaceAlt1Color, #f8f9fa); }
 @media (hover: hover) { .ps-table tbody tr:hover td { background: var(--surfaceAlt1Color, #f8f9fa); } }
-.ps-table tbody tr:focus-within td { background: var(--surfaceAlt1Color, #f8f9fa); }
+.ps-table tbody tr:has(:focus-visible) td { background: var(--surfaceAlt1Color, #f8f9fa); }
 .ps-cell-title { white-space: normal !important; }
 .ps-cell-title > span { vertical-align: middle; }
 .ps-cell-actions { text-align: end !important; }
@@ -792,6 +792,8 @@ html.ps-standalone .app-header { background-image: linear-gradient(#1a1a1a, #1a1
 
 /* back arrow on pages that are not tabs (phones; installed apps have no browser Back) */
 .ps-back.btn { display: none; flex: 0 0 auto; }
+.ps-back.btn.transparent { background: none; color: var(--psTxt); }
+@media (hover: hover) { .ps-back.btn.transparent:hover { background: color-mix(in srgb, var(--psTxt), transparent 92%); } }
 @media (max-width: 1023.98px) {
   .ps-back.btn { display: inline-flex; --circleSize: 40px; margin-inline-end: -4px; }
   .ps-head.has-back .ps-head-icon { display: none; }

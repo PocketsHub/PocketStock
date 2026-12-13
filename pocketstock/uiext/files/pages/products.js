@@ -310,6 +310,7 @@ export function pageProducts() {
       { className: "page-content" },
       pageHeader(
         "nav.products",
+        { back: () => (data.mode === "form" ? closeForm : null) },
         () => (can.editProducts && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.new"))) : ""),
       ),
       () => (data.mode === "form" && can.editProducts ? formView() : listView()),

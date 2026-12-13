@@ -97,3 +97,21 @@ test("long press shows the system menu only on text fields and codes", { skip: !
   assert.equal(allowsContextMenu($("i")), true);
   assert.equal(allowsContextMenu($("c")), true);
 });
+
+test("the back arrow goes to the previous screen, or Home when there is none", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const w = phone();
+  w.location.hash = "#/stock/hubs"; // opened straight on a page
+  await tick();
+  globalThis.app = { store: {} };
+  const { goBack } = await import("../files/lib/ui.js");
+  assert.equal(w.history.state.psIdx, 0);
+  goBack(); // nothing before it in the app: Home, without leaving the app
+  await tick();
+  assert.equal(w.location.hash, "#/stock");
+  w.location.hash = "#/stock/staff";
+  await tick();
+  assert.equal(w.history.state.psIdx, 1);
+  goBack();
+  await tick();
+  assert.equal(w.location.hash, "#/stock");
+});

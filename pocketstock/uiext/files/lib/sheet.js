@@ -63,7 +63,7 @@ export function openSheet({ title, body, onClose, className = "" }) {
   document.body.appendChild(dlg);
   dlg.showModal();
   if (backCloses()) {
-    history.pushState({ psSheet: depth }, "");
+    history.pushState({ ...(history.state || {}), psSheet: depth }, "");
     pushed = true;
     window.addEventListener("popstate", onPop);
   }
@@ -102,10 +102,11 @@ function dragToClose(dlg, head, close) {
     lastT = e.timeStamp;
     dlg.style.transform = dy ? `translateY(${dy}px)` : "";
   });
-  const end = () => {
+  const end = (e) => {
     if (y0 === null) return;
     y0 = null;
     dlg.classList.remove("is-dragging");
+    if (e && e.timeStamp - lastT > 80) speed = 0; // held still before letting go: not a flick
     if (dragDecision(dy, dlg.offsetHeight, speed) === "close") {
       close();
       return;
