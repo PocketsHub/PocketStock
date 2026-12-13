@@ -111,40 +111,58 @@ export function linePicker({ hubId, onChange, withPrice = false, capToAvailable 
     }
   }
 
-  function rowView(row) {
-    const bad = () => row.quantity <= 0 || (capToAvailable && overStock(row, d.stock));
+  // Rows are keyed by variant, so a row's element outlives a change of the row object (scanning the
+  // same code again). Read and write the current row through its id, never a captured object.
+  const rowOf = (id) => d.rows.find((r) => r.variant === id);
+  function setQty(id, text) {
+    const r = rowOf(id);
+    if (!r) return;
+    r.text = text;
+    r.quantity = parseQty(text);
+    emit();
+  }
+  function rowView(first) {
+    const id = first.variant;
+    const row = () => rowOf(id) || first;
+    const bad = () => row().quantity <= 0 || (capToAvailable && overStock(row(), d.stock));
     // the +/- buttons write the same text the quantity box would get
-    const step = (n) => {
-      const q = Math.max(1, (row.quantity || 0) + n);
-      row.text = String(q);
-      row.quantity = parseQty(row.text);
-      emit();
-    };
+    const step = (n) => setQty(id, String(Math.max(1, (row().quantity || 0) + n)));
     return t.div(
-      { rid: row.variant, className: "ps-line" },
+      { rid: id, className: "ps-line" },
       t.div(
         { className: "ps-line-main" },
-        t.span({ className: "ps-code txt-code" }, row.code),
-        t.span({ className: "ps-line-label" }, row.label),
-        t.small({ className: "txt-hint" }, () => tr("picker.available", { n: available(d.stock, row.variant) })),
+        t.span({ className: "ps-code txt-code" }, first.code),
+        t.span({ className: "ps-line-label" }, first.label),
+        t.small({ className: "txt-hint" }, () => tr("picker.available", { n: available(d.stock, id) })),
       ),
       t.div(
         { className: "ps-stepper" },
-        t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("picker.less"), "aria-label": () => tr("picker.less"), disabled: () => row.quantity <= 1, onclick: () => step(-1) }, t.i({ className: "ri-subtract-line", ariaHidden: true })),
+        t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("picker.less"), "aria-label": () => tr("picker.less"), disabled: () => !(row().quantity > 1), onclick: () => step(-1) }, t.i({ className: "ri-subtract-line", ariaHidden: true })),
         t.input({
           type: "text", inputMode: "numeric", className: () => "ps-qty" + (bad() ? " invalid" : ""), "aria-label": () => tr("picker.qty"),
-          value: () => row.text,
-          oninput: (e) => { row.text = e.target.value; row.quantity = parseQty(e.target.value); emit(); },
+          value: () => row().text,
+          oninput: (e) => setQty(id, e.target.value),
         }),
         t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("picker.more"), "aria-label": () => tr("picker.more"), onclick: () => step(1) }, t.i({ className: "ri-add-line", ariaHidden: true })),
       ),
-      t.button({ type: "button", className: "btn sm transparent danger circle", title: () => tr("picker.remove"), onclick: () => { d.rows = removeRow(d.rows, row.variant); emit(); } }, t.i({ className: "ri-delete-bin-line" })),
+      t.button({ type: "button", className: "btn sm transparent danger circle", title: () => tr("picker.remove"), "aria-label": () => tr("picker.remove"), onclick: () => { d.rows = removeRow(d.rows, id); emit(); } }, t.i({ className: "ri-delete-bin-line", ariaHidden: true })),
     );
+  }
+
+  // picking (or scanning) an item that is already listed adds one to its row in place, so the row
+  // keeps working with its own buttons; a new item gets a new row
+  function add(v) {
+    const r = rowOf(v.id);
+    if (r) setQty(v.id, String((r.quantity > 0 ? r.quantity : 0) + 1));
+    else {
+      d.rows = addRow(d.rows, v);
+      emit();
+    }
   }
 
   const el = t.div(
     { className: "ps-picker" },
-    variantSearch({ onPick: (v) => { d.rows = addRow(d.rows, v); emit(); }, scanContinuous: true }),
+    variantSearch({ onPick: add, scanContinuous: true }),
     () => (d.rows.length ? t.div({ className: "ps-lines" }, d.rows.map(rowView)) : t.p({ className: "txt-hint" }, () => tr("picker.empty"))),
   );
 

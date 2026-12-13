@@ -89,19 +89,25 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
   font: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.ps-tab i { font-size: 22px; line-height: 1; }
+.ps-tab i {
+  display: grid; place-items: center; inline-size: 52px; block-size: 30px; border-radius: 999px;
+  font-size: 21px; line-height: 1; transition: background var(--animationSpeed, 150ms), color var(--animationSpeed, 150ms);
+}
 .ps-tab .txt { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ps-tab.active { color: var(--accentColor, #1055c9); }
+.ps-tab.active .txt { font-weight: 700; }
+.ps-tab.active:not(.ps-tab-primary) i { background: var(--psTint); }
 .ps-tab:active { transform: scale(0.96); }
 .ps-tab-primary { position: relative; }
 .ps-tab-primary i {
   display: grid; place-items: center;
-  inline-size: 54px; block-size: 54px; margin-block-start: -26px; margin-block-end: 2px;
-  border-radius: 50%; font-size: 26px;
-  color: var(--accentTxtColor, #fff); background: var(--accentColor, #1055c9);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--accentColor, #1055c9), transparent 55%);
-  border: 4px solid var(--surfaceColor, #fff);
+  inline-size: 58px; block-size: 58px; margin-block-start: -30px; margin-block-end: 1px;
+  border-radius: 50%; font-size: 27px;
+  color: var(--accentTxtColor, #fff);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accentColor, #1055c9), white 14%), color-mix(in srgb, var(--accentColor, #1055c9), black 18%));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accentColor, #1055c9), transparent 55%), 0 0 0 5px var(--surfaceColor, #fff);
 }
+.ps-tab-primary:active i { transform: scale(0.94); }
 .ps-tab-primary.active { color: var(--accentColor, #1055c9); }
 
 /* ------------------------------------------------------------------ pages */
@@ -225,7 +231,7 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
 .ps-line-label { font-weight: 600; }
 .ps-stepper { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--surfaceColor, #fff); border: 1px solid var(--psBorder); }
 .ps-stepper .btn { color: var(--accentColor, #1055c9); }
-.ps-qty { flex: 0 0 3.6rem; inline-size: 3.6rem; min-inline-size: 0; text-align: center; font-weight: 700; border: 0 !important; background: none !important; padding: 6px 2px !important; }
+.ps-qty { min-block-size: 0; flex: 0 0 3.6rem; inline-size: 3.6rem; min-inline-size: 0; text-align: center; font-weight: 700; border: 0 !important; background: none !important; padding: 6px 2px !important; }
 .ps-qty.invalid { outline: 2px solid var(--dangerColor, #d33); border-radius: 8px; }
 
 /* forms */
@@ -387,7 +393,9 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
 }
 .ps-scan-last.is-miss { color: var(--dangerColor); background: color-mix(in srgb, var(--dangerColor), transparent 88%); }
 .ps-scan-manual { display: flex; gap: 8px; }
-.ps-scan-manual input { flex: 1 1 auto; min-inline-size: 0; }
+.ps-scan-manual input { flex: 1 1 auto; min-inline-size: 0; font-family: var(--monospaceFontFamily, ui-monospace, monospace); letter-spacing: 0.04em; }
+.ps-scan-manual .btn { min-inline-size: 5.5rem; }
+.ps-scan-done.btn { background: var(--accentColor, #1055c9); color: var(--accentTxtColor, #fff); }
 .ps-scan-done.btn { inline-size: 100%; }
 
 /* scan page */
@@ -577,3 +585,13 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
   .ps-page .page-content, .ps-sheet[open], .ps-scan-laser, .ps-photo-pick.is-busy i { animation: none !important; }
   .ps-quick-link, .ps-tab, .ps-scan-big { transition: none !important; }
 }
+
+/* inputs outside the dashboard's own form fields (scan sheet, quantity boxes, designer, filters) */
+:where(.ps-page, .ps-sheet) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):where(:not(.field *)) {
+  min-block-size: 44px; padding: 10px 12px; border: 1px solid var(--psBorder); border-radius: 10px;
+  background: var(--inputColor, var(--surfaceAlt2Color, #f1f3f5)); color: var(--surfaceTxtColor, inherit);
+  font: inherit; outline: 0; transition: border-color var(--animationSpeed, 150ms), background var(--animationSpeed, 150ms);
+}
+:where(.ps-page, .ps-sheet) :where(input, select, textarea):where(:not(.field *)):focus { border-color: var(--accentColor, #1055c9); background: var(--surfaceColor, #fff); }
+:where(.ps-page, .ps-sheet) :where(input, select, textarea):where(:not(.field *))::placeholder { color: var(--surfaceTxtHintColor, #888); }
+[data-color-scheme="dark"] :where(.ps-page, .ps-sheet) :where(input, select, textarea) { color-scheme: dark; }
