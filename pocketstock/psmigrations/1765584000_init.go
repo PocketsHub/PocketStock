@@ -69,7 +69,7 @@ func up(app core.App) error {
 		&core.TextField{Name: "code_prefix", Pattern: `^[A-Z0-9]{0,10}$`, Max: 10},
 		&core.NumberField{Name: "product_digits", OnlyInt: true, Min: types.Pointer(1.0), Max: types.Pointer(10.0)},
 		&core.NumberField{Name: "variant_digits", OnlyInt: true, Min: types.Pointer(1.0), Max: types.Pointer(10.0)},
-		&core.NumberField{Name: "next_product_number", OnlyInt: true, Hidden: true},
+		&core.NumberField{Name: "next_product_number", OnlyInt: true},
 		&core.NumberField{Name: "max_discount_percent", OnlyInt: true, Min: types.Pointer(0.0), Max: types.Pointer(100.0)},
 		&core.TextField{Name: "currency"},
 	)
@@ -120,7 +120,7 @@ func up(app core.App) error {
 		&core.TextField{Name: "description"},
 		&core.FileField{Name: "image", MaxSelect: 1, MaxSize: 5 << 20, MimeTypes: []string{"image/jpeg", "image/png", "image/webp", "image/heic"}},
 		&core.BoolField{Name: "active"},
-		&core.NumberField{Name: "next_variant_number", OnlyInt: true, Hidden: true},
+		&core.NumberField{Name: "next_variant_number", OnlyInt: true},
 	)
 	products.AddIndex("idx_products_code", true, "code", "code != ''")
 	if err := save(products, p(ruleStaff), p(catalogWrite),
