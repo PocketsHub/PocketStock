@@ -8,12 +8,20 @@ import { tr } from "./i18n.js";
 // On touch screens an open sheet adds a history step, so the phone's Back button closes the sheet
 // instead of leaving the page, as in a native app.
 const backCloses = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches && typeof history !== "undefined";
+const phoneSheet = () => !!globalThis.matchMedia?.("(max-width: 640px)").matches
+  && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function openSheet({ title, body, onClose, className = "" }) {
   let closed = false;
   let dlg;
   let pushed = false;
-  const onPop = () => { pushed = false; close(); };
+  // sheets can sit on top of each other: each one only answers Back while it is the top one
+  const depth = (history.state?.psSheet || 0) + 1;
+  const onPop = () => {
+    if ((history.state?.psSheet || 0) >= depth) return;
+    pushed = false;
+    close();
+  };
   // close(event?): when called from a click on an in-app link, the link is followed after the
   // history step is taken back, so Back later returns to this page and not to a closed sheet
   const close = (ev) => {
@@ -21,8 +29,16 @@ export function openSheet({ title, body, onClose, className = "" }) {
     closed = true;
     window.removeEventListener("popstate", onPop);
     try { onClose?.(); } catch (err) { console.warn(err); }
-    if (dlg.open) dlg.close();
-    dlg.remove();
+    const finish = () => {
+      if (dlg.open) dlg.close();
+      dlg.remove();
+    };
+    if (dlg.open && phoneSheet()) {
+      dlg.classList.add("is-closing"); // slides down, like a native sheet
+      setTimeout(finish, 200);
+    } else {
+      finish();
+    }
     if (pushed) {
       pushed = false;
       const href = ev?.currentTarget?.getAttribute?.("href");
@@ -34,38 +50,45 @@ export function openSheet({ title, body, onClose, className = "" }) {
     }
   };
   const head = t.div(
-      { className: "ps-sheet-head" },
-      t.span({ className: "ps-sheet-grip", ariaHidden: true }),
-      t.h6({ className: "ps-sheet-title" }, title),
-      t.button({ type: "button", className: "btn sm transparent circle ps-sheet-close", title: () => tr("common.close"), "aria-label": () => tr("common.close"), onclick: () => close() }, t.i({ className: "ri-close-line", ariaHidden: true })),
+    { className: "ps-sheet-head" },
+    t.span({ className: "ps-sheet-grip", ariaHidden: true }),
+    t.h6({ className: "ps-sheet-title" }, title),
+    t.button({ type: "button", className: "btn sm transparent circle ps-sheet-close", title: () => tr("common.close"), "aria-label": () => tr("common.close"), onclick: () => close() }, t.i({ className: "ri-close-line", ariaHidden: true })),
   );
   dlg = t.dialog({ className: "ps-sheet " + className, "aria-label": title }, head, t.div({ className: "ps-sheet-body" }, body(close)));
   dragToClose(dlg, head, close);
   dlg.addEventListener("close", () => close());
+  dlg.addEventListener("cancel", (e) => { if (!closed) { e.preventDefault(); close(); } }); // Esc slides it down too
   dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
   document.body.appendChild(dlg);
   dlg.showModal();
   if (backCloses()) {
-    history.pushState({ psSheet: true }, "");
+    history.pushState({ psSheet: depth }, "");
     pushed = true;
     window.addEventListener("popstate", onPop);
   }
   return close;
 }
 
-// Phones: drag the sheet down by its top bar to close it, like a native bottom sheet.
-export function dragDecision(dy, height) {
-  return dy > Math.min(120, height * 0.25) ? "close" : "settle";
+// Phones: drag the sheet down by its top bar to close it, like a native bottom sheet. A far drag or a
+// quick flick (px per ms) closes it; anything else springs back.
+export function dragDecision(dy, height, speed = 0) {
+  if (dy > Math.min(120, height * 0.25)) return "close";
+  return speed > 0.5 && dy > 24 ? "close" : "settle";
 }
 
 function dragToClose(dlg, head, close) {
   let y0 = null;
   let dy = 0;
   let id = null;
+  let lastY = 0;
+  let lastT = 0;
+  let speed = 0;
   head.addEventListener("pointerdown", (e) => {
     if (!globalThis.matchMedia?.("(max-width: 640px)").matches || e.button > 0 || e.target.closest("button")) return;
-    y0 = e.clientY;
-    dy = 0;
+    y0 = lastY = e.clientY;
+    lastT = e.timeStamp;
+    dy = speed = 0;
     id = e.pointerId;
     head.setPointerCapture?.(id);
     dlg.classList.add("is-dragging");
@@ -73,13 +96,17 @@ function dragToClose(dlg, head, close) {
   head.addEventListener("pointermove", (e) => {
     if (y0 === null || e.pointerId !== id) return;
     dy = Math.max(0, e.clientY - y0);
+    const dt = e.timeStamp - lastT;
+    if (dt > 0) speed = (e.clientY - lastY) / dt;
+    lastY = e.clientY;
+    lastT = e.timeStamp;
     dlg.style.transform = dy ? `translateY(${dy}px)` : "";
   });
   const end = () => {
     if (y0 === null) return;
     y0 = null;
     dlg.classList.remove("is-dragging");
-    if (dragDecision(dy, dlg.offsetHeight) === "close") {
+    if (dragDecision(dy, dlg.offsetHeight, speed) === "close") {
       close();
       return;
     }

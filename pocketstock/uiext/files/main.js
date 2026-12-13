@@ -53,7 +53,7 @@ const tr = (key) => (S.ready ? i18n.tr(key) : "");
 const can = (name) => () => S.ready && nav.can[name];
 
 // styles + branding (logo, favicon)
-document.head.appendChild(t.link({ rel: "stylesheet", href: base("style.css") }));
+document.head.appendChild(t.link({ rel: "stylesheet", href: base("style.css"), onload: () => document.dispatchEvent(new Event("ps:styles")) }));
 app.store.headerLogo = base("icons/logo-white.svg");
 app.store.favicon = base("icons/favicon-64.png");
 

@@ -18,6 +18,8 @@ test("dragging a sheet down far enough closes it", () => {
   assert.equal(dragDecision(119, 600), "settle");
   assert.equal(dragDecision(130, 600), "close");
   assert.equal(dragDecision(60, 200), "close"); // short sheets close after a quarter of their height
+  assert.equal(dragDecision(40, 600, 0.9), "close"); // a quick flick
+  assert.equal(dragDecision(10, 600, 0.9), "settle"); // too short to be a flick
 });
 
 function phone() {
@@ -27,7 +29,7 @@ function phone() {
   // jsdom has no showModal and no media queries
   w.HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute("open", ""); };
   w.HTMLDialogElement.prototype.close ??= function () { this.removeAttribute("open"); this.dispatchEvent(new w.Event("close")); };
-  w.matchMedia = (q) => ({ matches: q.includes("coarse") || q.includes("max-width"), addEventListener() {} });
+  w.matchMedia = (q) => ({ matches: q.includes("coarse") || q.includes("max-width") || q.includes("reduce"), addEventListener() {} });
   for (const k of ["t", "store", "watch"]) globalThis[k] = w[k];
   for (const k of ["window", "document", "history", "location", "HTMLElement", "Node", "MutationObserver", "Event", "navigator", "localStorage", "matchMedia", "getComputedStyle"]) {
     Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true });
@@ -68,6 +70,22 @@ test("the Back button closes a sheet; closing it otherwise leaves no extra histo
   w.history.back(); // Back from the new page returns to the old page, not to a sheet
   await tick();
   assert.equal(w.location.hash, "#/stock");
+});
+
+test("closing a sheet on top of another keeps the one below open", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const w = phone();
+  const { openSheet } = await import("../files/lib/sheet.js");
+  const log = [];
+  openSheet({ title: () => "More", body: () => t.p({}, "more"), onClose: () => log.push("more") });
+  const closeHelp = openSheet({ title: () => "Help", body: () => t.p({}, "help"), onClose: () => log.push("help") });
+  closeHelp();
+  await tick();
+  assert.deepEqual(log, ["help"]);
+  assert.equal(w.document.querySelectorAll("dialog.ps-sheet").length, 1);
+  w.history.back(); // Back now closes the one below
+  await tick();
+  assert.deepEqual(log, ["help", "more"]);
+  assert.equal(w.history.state, null);
 });
 
 test("long press shows the system menu only on text fields and codes", { skip: !JSDOM && "jsdom not installed" }, () => {

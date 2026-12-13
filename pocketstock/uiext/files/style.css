@@ -292,7 +292,7 @@ html[dir="rtl"] .ps-tab { font-size: 12px; }
 .ps-table td, .ps-table th { white-space: nowrap; text-align: start; }
 .ps-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surfaceAlt1Color, #f8f9fa); }
 @media (hover: hover) { .ps-table tbody tr:hover td { background: var(--surfaceAlt1Color, #f8f9fa); } }
-.ps-table tbody tr:active td { background: var(--surfaceAlt1Color, #f8f9fa); }
+.ps-table tbody tr:focus-within td { background: var(--surfaceAlt1Color, #f8f9fa); }
 .ps-cell-title { white-space: normal !important; }
 .ps-cell-title > span { vertical-align: middle; }
 .ps-cell-actions { text-align: end !important; }
@@ -655,6 +655,7 @@ body.ps-shell, .ps-sheet { -webkit-tap-highlight-color: transparent; }
 :is(.ps-page, .ps-sheet) :is(button, .btn, label, .ps-sale-head) {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+:is(.ps-page, .ps-sheet) :is(input, textarea, select, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 :is(.ps-page, .ps-sheet, .ps-tabbar, .ps-sidebar) :is(a, img) { -webkit-user-drag: none; }
 /* only the page scrolls, with no pull-to-refresh and no bounce of the whole window */
 html.ps-standalone, html.ps-standalone body { overscroll-behavior: none; }
@@ -664,6 +665,10 @@ html.ps-standalone body.ps-shell .app-header { min-block-size: calc(52px + env(s
 
 /* a sheet follows the finger while it is dragged down by its handle */
 .ps-sheet.is-dragging { transition: none !important; }
+@media (max-width: 640px) {
+  .ps-sheet.is-closing { transform: translateY(100%) !important; transition: transform 200ms cubic-bezier(0.4, 0, 1, 1); }
+  .ps-sheet.is-closing::backdrop { opacity: 0; transition: opacity 200ms; }
+}
 .ps-sheet.is-settling { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (max-width: 640px) {
   .ps-sheet-head { touch-action: none; cursor: grab; }
@@ -678,11 +683,14 @@ html.ps-standalone body.ps-shell .app-header { min-block-size: calc(52px + env(s
   --psCanvas: #f1f1f1;
   --psFrame: #ebebeb;
   --psTxt: var(--surfaceTxtColor, #303030);
-  --psHint: var(--surfaceTxtHintColor, #616161);
+  --psHint: #616161;
   --psCardBorder: #e3e3e3;
+  --psBorder: var(--psCardBorder);
+  --psBar: var(--psFrame);
   --psCardShadow: 0 1px 0 rgba(26, 26, 26, 0.07), 0 1px 2px rgba(26, 26, 26, 0.04);
 }
 [data-color-scheme="dark"] {
+  --psHint: var(--surfaceTxtHintColor, #a0a0a0);
   --psCanvas: #101010;
   --psFrame: #0a0a0a;
   --psCardBorder: #333;
@@ -694,8 +702,11 @@ html.ps-standalone body.ps-shell .app-header { min-block-size: calc(52px + env(s
 }
 
 /* neutral frame and header instead of the blue one */
-body.ps-shell .app:has(.accent-surface) { background: var(--psFrame); color: var(--psTxt); }
-body.ps-shell .app-header.accent-surface {
+/* phones: a white (dark: raised) bar under the status bar, as in native apps */
+@media (max-width: 1023.98px) { :root { --psBar: var(--surfaceColor, #fff); } }
+.app:has(> .app-header.accent-surface) { background: var(--psFrame); color: var(--psTxt); }
+html .app-header.accent-surface {
+  --psFrame: var(--psBar);
   --surfaceColor: var(--psFrame);
   --surfaceAlt1Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 5%);
   --surfaceAlt2Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 9%);
@@ -706,9 +717,16 @@ body.ps-shell .app-header.accent-surface {
   --surfaceTxtHintColor: var(--psHint);
   --accentTxtColor: var(--psTxt);
   --accentTxtHintColor: var(--psHint);
-  background: var(--psFrame); color: var(--psTxt); border-color: transparent;
+  background: var(--psBar); color: var(--psTxt); border-color: transparent;
 }
-body.ps-shell .app-header .logo::after { color: var(--psTxt); }
+.app-header .logo::after { color: var(--psTxt); }
+/* the white logo turns dark on light bars */
+html:not([data-color-scheme="dark"]) :is(.app-header .logo img, .ps-brand img) { filter: brightness(0); opacity: 0.85; }
+@media (max-width: 1023.98px) { body.ps-shell .app-header.accent-surface { border-block-end: 1px solid var(--psCardBorder); } }
+/* apps added before this change keep white status-bar icons: give them a dark band to sit on */
+html.ps-standalone .app-header { background-image: linear-gradient(#1a1a1a, #1a1a1a); background-size: 100% env(safe-area-inset-top); background-repeat: no-repeat; }
+/* phones: the colour scheme and account menu live in More, the bar stays quiet */
+@media (max-width: 1023.98px) { body.ps-shell .app-header :is(.color-scheme-picker, .logged-user) { display: none; } }
 .ps-page.page { background: var(--psCanvas); }
 
 /* cards */
@@ -751,9 +769,9 @@ body.ps-shell .app-header .logo::after { color: var(--psTxt); }
 .ps-quick-link i, .ps-more-link i { color: var(--psTxt); background: var(--surfaceAlt1Color, #f3f3f3); }
 .ps-more-link i { display: grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 10px; font-size: 20px; }
 .ps-more-link.active { border-color: var(--psTxt); background: var(--surfaceColor, #fff); }
-.ps-sheet { background: var(--psCanvas); }
+.ps-more-sheet { background: var(--psCanvas); }
 .ps-sheet-head { background: var(--surfaceColor, #fff); }
-.ps-scan-done.btn { box-shadow: 0 -8px 12px var(--psCanvas); }
+
 
 /* home: a white welcome card, the accent only on its button */
 .ps-hero { color: var(--psTxt); background: var(--surfaceColor, #fff); border: 1px solid var(--psCardBorder); }
@@ -770,5 +788,17 @@ body.ps-shell .app-header .logo::after { color: var(--psTxt); }
   }
   .ps-table.ps-cards tr { margin: 0; border: 0; border-radius: 0; box-shadow: none; border-block-end: 1px solid var(--psCardBorder); background: none; }
   .ps-table.ps-cards tr:last-child { border-block-end: 0; }
-  .ps-table.ps-cards tr:active { background: var(--surfaceAlt1Color, #f3f3f3); }
 }
+
+/* back arrow on pages that are not tabs (phones; installed apps have no browser Back) */
+.ps-back.btn { display: none; flex: 0 0 auto; }
+@media (max-width: 1023.98px) {
+  .ps-back.btn { display: inline-flex; --circleSize: 40px; margin-inline-end: -4px; }
+  .ps-head.has-back .ps-head-icon { display: none; }
+}
+html[dir="rtl"] .ps-back i { transform: scaleX(-1); }
+
+/* theme choice in More */
+.ps-more-theme { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ps-more-theme .ps-seg { background: var(--surfaceColor, #fff); box-shadow: inset 0 0 0 1px var(--psCardBorder); }
+.ps-more-theme .ps-seg-btn.active { background: var(--psTxt); color: var(--surfaceColor, #fff); }

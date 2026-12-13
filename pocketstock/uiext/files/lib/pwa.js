@@ -64,13 +64,25 @@ export function setupPwa(base) {
   addHead("meta", { name: "apple-mobile-web-app-title", content: "PocketStock" });
   addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" });
   // the phone's status bar takes the header's colour, and numbers (prices, stock) don't turn into phone links
-  addHead("meta", { name: "theme-color", content: "#ebebeb" });
+  addHead("meta", { name: "theme-color", content: "#ffffff" });
+  // the colour of the bar behind the status bar (--psBar in style.css); before the stylesheet has
+  // loaded, the same values by colour scheme
   const themeColor = () => {
-    const c = getComputedStyle(document.documentElement).getPropertyValue("--psFrame").trim();
-    if (c) document.head.querySelector('meta[name="theme-color"]')?.setAttribute("content", c);
+    const dark = document.documentElement.getAttribute("data-color-scheme") === "dark";
+    const c = getComputedStyle(document.documentElement).getPropertyValue("--psBar").trim() || (dark ? "#1b1b1b" : "#ffffff");
+    document.head.querySelector('meta[name="theme-color"]')?.setAttribute("content", c);
   };
   themeColor();
+  window.addEventListener("load", themeColor);
+  document.addEventListener("ps:styles", themeColor);
+  globalThis.matchMedia?.("(max-width: 1023.98px)").addEventListener?.("change", themeColor);
   new MutationObserver(themeColor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-scheme"] });
+
+  // a home-screen shortcut (Scan, New sale) opens its page even when the app is already open
+  window.launchQueue?.setConsumer?.((params) => {
+    const hash = params?.targetURL ? new URL(params.targetURL).hash : "";
+    if (hash && hash !== window.location.hash) window.location.hash = hash;
+  });
   addHead("meta", { name: "format-detection", content: "telephone=no" });
 
   const media = window.matchMedia?.("(display-mode: standalone), (display-mode: minimal-ui)");

@@ -91,6 +91,15 @@ function openMore(toggleLang) {
         ? t.div({ className: "ps-more-group" }, t.span({ className: "ps-nav-heading" }, () => tr("nav.group_system")),
             t.div({ className: "ps-more-grid" }, systemLinks().map((i) => navLink(i, { onclick: close, className: "ps-more-link" }))))
         : "",
+      t.div({ className: "ps-more-theme" },
+        t.span({ className: "ps-nav-heading" }, () => tr("more.theme")),
+        t.div({ className: "ps-seg", role: "group", "aria-label": () => tr("more.theme") },
+          [["light", "ri-sun-line", "more.theme_light"], ["dark", "ri-moon-line", "more.theme_dark"], ["", "ri-contrast-2-line", "more.theme_auto"]].map(([value, icon, key]) =>
+            t.button({
+              type: "button", className: () => "ps-seg-btn" + ((app.store.userColorScheme || "") === value ? " active" : ""),
+              "aria-pressed": () => String((app.store.userColorScheme || "") === value),
+              onclick: () => (app.store.userColorScheme = value),
+            }, t.i({ className: icon, ariaHidden: true }), " ", t.span({}, () => tr(key)))))),
       t.div({ className: "ps-more-actions" },
         installEntry("btn secondary"),
         t.button({ type: "button", className: "btn secondary", onclick: () => { toggleLang(); } },
