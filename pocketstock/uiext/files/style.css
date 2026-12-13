@@ -11,13 +11,16 @@
   --psCardShadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
   --psTint: color-mix(in srgb, var(--accentColor, #1055c9), transparent 88%);
   --psAccentTxt: var(--accentColor, #1055c9);
+  --psDangerTxt: var(--dangerColor, #c33751);
 }
 /* dark mode: the accent is too dark for text and icons, and borders need more contrast */
 [data-color-scheme="dark"] {
   --psAccentTxt: color-mix(in srgb, var(--accentColor, #1055c9), white 42%);
+  --psDangerTxt: color-mix(in srgb, var(--dangerColor, #bb303e), white 35%);
   --psBorder: var(--surfaceAlt4Color, #4a4a4a);
   --psTint: color-mix(in srgb, var(--accentColor, #1055c9), transparent 78%);
 }
+[data-color-scheme="dark"] :is(.ps-page, .ps-sheet) :is(.txt-danger, .btn.transparent.danger) { color: var(--psDangerTxt) !important; }
 html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
 
 /* ------------------------------------------------------------------ app shell */
@@ -71,7 +74,11 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
 
 /* bottom tab bar (phones and tablets) */
 @media (max-width: 1023.98px) {
-  body.ps-shell .app { padding-block-end: calc(var(--psTabbarH) + 22px + env(safe-area-inset-bottom)); }
+  body.ps-shell .app {
+    padding-block-end: calc(var(--psTabbarH) + 22px + env(safe-area-inset-bottom));
+    /* paint the room under the page (behind the tab bar) in the page colour, not the header's accent */
+    box-shadow: inset 0 calc(-1 * (var(--psTabbarH) + 22px + env(safe-area-inset-bottom))) 0 var(--surfaceColor, #fff);
+  }
   .ps-tabbar:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -100,6 +107,7 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
   display: grid; place-items: center; inline-size: 52px; block-size: 30px; border-radius: 999px;
   font-size: 21px; line-height: 1; transition: background var(--animationSpeed, 150ms), color var(--animationSpeed, 150ms);
 }
+html[dir="rtl"] .ps-tab { font-size: 12px; }
 .ps-tab .txt { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ps-tab.active { color: var(--psAccentTxt); }
 .ps-tab.active .txt { font-weight: 700; }
@@ -181,7 +189,7 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
 .ps-tile.tone-warning .ps-tile-icon { color: var(--warningColor); background: color-mix(in srgb, var(--warningColor), transparent 86%); }
 .ps-tile.tone-danger .ps-tile-icon { color: var(--dangerColor); background: color-mix(in srgb, var(--dangerColor), transparent 86%); }
 .ps-tile.tone-warning strong { color: color-mix(in srgb, var(--warningColor), var(--surfaceTxtColor, #222) 35%); }
-.ps-tile.tone-danger strong { color: var(--dangerColor); }
+.ps-tile.tone-danger strong { color: var(--psDangerTxt); }
 
 /* quick actions */
 .ps-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 10px; }
@@ -243,7 +251,7 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
 /* forms */
 .ps-form select, .ps-form input[type="text"] { max-inline-size: 100%; }
 .ps-form input.invalid { outline: 1px solid var(--dangerColor, #d33); }
-.ps-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.ps-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .ps-error { margin: 0; }
 .ps-thumb { display: block; inline-size: 72px; block-size: 72px; object-fit: cover; border-radius: 10px; margin-block-end: 6px; }
 .ps-variant-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block-end: 8px; padding: 8px; border: 1px dashed var(--psBorder); border-radius: 12px; }
@@ -399,7 +407,7 @@ body.ps-shell .app-header { min-block-size: 52px; padding-inline: 12px; }
 }
 .ps-scan-last i { font-size: 20px; color: var(--successColor); }
 .ps-scan-last.is-miss { background: color-mix(in srgb, var(--dangerColor), transparent 86%); }
-.ps-scan-last.is-miss i { color: var(--dangerColor); }
+.ps-scan-last.is-miss i { color: var(--psDangerTxt); }
 .ps-scan-manual { display: flex; gap: 8px; }
 .ps-scan-manual input { flex: 1 1 auto; min-inline-size: 0; font-family: var(--monospaceFontFamily, ui-monospace, monospace); letter-spacing: 0.04em; }
 .ps-scan-manual .btn { min-inline-size: 5.5rem; }
@@ -524,7 +532,9 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
   .ps-page .page-header .btn.sm { block-size: 40px; padding-inline: 14px; }
 }
 @media (pointer: coarse) {
-  .ps-page .btn.sm.circle, .ps-sheet .btn.sm.circle { --circleSize: 44px; }
+  .ps-page .btn.sm.circle, .ps-sheet .btn.sm.circle, .ps-scan-btn.btn { --circleSize: 44px; }
+  .ps-page .btn.sm:not(.circle), .ps-sheet .btn.sm:not(.circle) { min-block-size: 44px; }
+  .ps-seg-btn { min-block-size: 40px; }
   .ps-result { padding-block: 13px; }
 }
 
@@ -583,9 +593,16 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
 /* buttons with an icon keep it aligned with the text */
 .ps-page .btn > i + .txt, .ps-sheet .btn > i + .txt { margin-inline-start: 2px; }
 .ps-form > .ps-actions .btn { min-inline-size: 10rem; }
-.ps-form > .ps-actions .btn[type="submit"]:not(.danger) { background: var(--accentColor, #1055c9); color: var(--accentTxtColor, #fff); }
-.ps-form > .ps-actions .btn[type="submit"]:not(.danger):hover { background: color-mix(in srgb, var(--accentColor, #1055c9), black 10%); }
-.ps-form > .ps-actions .btn[type="submit"]:disabled { background: var(--surfaceAlt2Color, #e4e8ec); color: var(--surfaceTxtHintColor, #687278); }
+/* one colour for every main action: form submit, page "New" buttons, Print, scan Done */
+:is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger) { background: var(--accentColor, #1055c9); color: var(--accentTxtColor, #fff); }
+:is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger):hover,
+.ps-scan-done.btn:hover { background: color-mix(in srgb, var(--accentColor, #1055c9), black 10%); }
+:is(.ps-form > .ps-actions .btn[type="submit"], .ps-page .page-header .btn, .ps-designer-actions > .btn):not(.secondary, .transparent, .outline, .danger):active,
+.ps-scan-done.btn:active { background: color-mix(in srgb, var(--accentColor, #1055c9), black 18%); }
+@media (max-width: 640px) {
+  .ps-form > .ps-actions .btn { min-inline-size: 0; flex: 1 1 6rem; }
+  .ps-form > .ps-actions .btn[type="submit"] { flex: 2 1 10rem; }
+}
 .ps-page, .ps-sheet { --borderRadius: var(--psSmRadius); --inputBorderRadius: var(--psSmRadius); }
 
 /* gentle entrance for pages and cards */
@@ -598,7 +615,10 @@ html[dir="rtl"] .ps-preview-nav i { transform: scaleX(-1); }
 .ps-tabbar :is(a, button):focus-visible {
   outline: 2px solid var(--psAccentTxt); outline-offset: 2px;
 }
-.ps-sidebar :is(a, button):focus-visible, .ps-hero .btn:focus-visible { outline: 2px solid var(--accentTxtColor, #fff); outline-offset: -2px; }
+.ps-sidebar :is(a, button):focus-visible { outline: 2px solid var(--accentTxtColor, #fff); outline-offset: -2px; }
+.ps-hero .btn:focus-visible { outline: 2px solid var(--accentTxtColor, #fff); outline-offset: 2px; }
+:is(.ps-page, .ps-sheet) :is(.field, .ps-search-row) :is(input, select, textarea):focus-visible { outline: 0; }
+:is(.ps-page, .ps-sheet) .field:focus-within, .ps-search-row:focus-within { box-shadow: 0 0 0 2px var(--psAccentTxt); }
 
 @media (prefers-reduced-motion: reduce) {
   .ps-page .page-content, .ps-sheet[open], .ps-scan-laser, .ps-photo-pick.is-busy i { animation: none !important; }
