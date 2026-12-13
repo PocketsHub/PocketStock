@@ -1,0 +1,11 @@
+/* PocketStock extension styles. Logical properties only, so they work in LTR and RTL. */
+html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif; }
+.ps-page { padding-block: var(--baseSpacing, 16px); }
+.ps-page .page-content { min-inline-size: 0; max-inline-size: 100%; }
+.ps-card { max-inline-size: 40rem; }
+.ps-soon { color: var(--txtHintColor, #888); margin-block-start: 8px; }
+.app-main-nav .header-link { white-space: nowrap; }
+@media (max-width: 480px) {
+  .ps-page { padding-inline: 8px; }
+  .app-main-nav { overflow-x: auto; }
+}
