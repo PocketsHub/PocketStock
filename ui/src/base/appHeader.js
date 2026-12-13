@@ -1,3 +1,8 @@
+// returns the extension override for a text id (see app.store.uiText) or the given fallback
+function uiText(key, fallback) {
+    return app.store.uiText?.[key]?.() ?? fallback;
+}
+
 export function appHeader() {
     return () => {
         if (!app.store._ready || !app.store.showHeader || !app.store.superuser?.id) {
@@ -116,7 +121,7 @@ export function appHeader() {
                         onclick: () => app.pb.authStore.clear(),
                     },
                     t.i({ className: "ri-logout-circle-line", ariaHidden: true }),
-                    t.span({ className: "txt" }, "Logout"),
+                    t.span({ className: "txt" }, () => uiText("header.logout", "Logout")),
                 ),
             ),
         );
@@ -125,9 +130,9 @@ export function appHeader() {
 
 function colorSchemeButton() {
     const options = [
-        { value: "light", icon: "ri-sun-line", label: "Light" },
-        { value: "dark", icon: "ri-moon-line", label: "Dark" },
-        { value: "", icon: "ri-subtract-line", label: "Auto" },
+        { value: "light", icon: "ri-sun-line", key: "header.color_light", label: "Light" },
+        { value: "dark", icon: "ri-moon-line", key: "header.color_dark", label: "Dark" },
+        { value: "", icon: "ri-subtract-line", key: "header.color_auto", label: "Auto" },
     ];
 
     return [
@@ -136,7 +141,7 @@ function colorSchemeButton() {
                 type: "button",
                 className: "header-link color-scheme-picker",
                 "html-popovertarget": "color-scheme-dropdown",
-                title: "Color scheme",
+                title: () => uiText("header.color_scheme", "Color scheme"),
             },
             t.i({
                 className: () => app.store.activeColorScheme == "dark" ? "ri-moon-line" : "ri-sun-line",
@@ -165,7 +170,7 @@ function colorSchemeButton() {
                             },
                         },
                         t.i({ className: opt.icon, ariaHidden: true }),
-                        t.span({ className: "txt" }, opt.label),
+                        t.span({ className: "txt" }, () => uiText(opt.key, opt.label)),
                     );
                 });
             },

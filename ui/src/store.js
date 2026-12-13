@@ -21,6 +21,14 @@ window.app.store = store({
     // extra header nav links: { href, icon, label: () => string, visible: () => bool }
     extraNav: [],
 
+    // optional text overrides for the login page and the header, keyed by text id
+    // (e.g. "login.title", "header.logout"); each value is a function returning a string,
+    // and a missing key (or an undefined result) keeps the default English text
+    uiText: {},
+
+    // optional function returning an element rendered under the login form (or null)
+    loginFooter: null,
+
     // used to force hiding the header even when authenticated
     showHeader: true,
 

@@ -1,3 +1,8 @@
+// returns the extension override for a text id (see app.store.uiText) or the given fallback
+function uiText(key, fallback) {
+    return app.store.uiText?.[key]?.() ?? fallback;
+}
+
 export function pageSuperuserLogin(route) {
     app.store.title = "Login";
 
@@ -60,7 +65,7 @@ export function pageSuperuserLogin(route) {
             t.img({ className: "main-logo", src: () => app.store.mainLogo, ariaHidden: true, alt: "App logo" }),
             t.h5(
                 { className: "m-t-10" },
-                t.span(null, () => app.store.title),
+                t.span(null, () => uiText("login.title", app.store.title)),
                 () => {
                     if (data.totalSteps > 1) {
                         return t.span(null, () => ` (${data.currentStep}/${data.totalSteps})`);
@@ -85,6 +90,7 @@ export function pageSuperuserLogin(route) {
                 return authWithOTPForm(data);
             }
         },
+        () => app.store.loginFooter?.() || null,
     );
 }
 
@@ -143,7 +149,7 @@ async function authWithPassword(data) {
         } else if (err.status != 400) {
             app.checkApiError(err);
         } else {
-            app.toasts.error("Invalid login credentials.");
+            app.toasts.error(uiText("login.invalid_credentials", "Invalid login credentials."));
         }
     }
 
@@ -168,9 +174,12 @@ function authWithPasswordForm(data) {
                     { htmlFor: "login_identity" },
                     () => {
                         if (app.store.loginCollections.length > 1) {
-                            return "Username or email";
+                            return uiText("login.identity", "Username or email");
                         }
-                        return app.utils.sentenize(data.authMethods.password.identityFields.join(" or "), false);
+                        return uiText(
+                            "login.identity",
+                            app.utils.sentenize(data.authMethods.password.identityFields.join(" or "), false),
+                        );
                     },
                 ),
                 t.input({
@@ -199,7 +208,7 @@ function authWithPasswordForm(data) {
                 { className: "fields" },
                 t.div(
                     { className: "field" },
-                    t.label({ htmlFor: "login_pass" }, "Password"),
+                    t.label({ htmlFor: "login_pass" }, () => uiText("login.password", "Password")),
                     t.input({
                         id: "login_pass",
                         name: "password",
@@ -216,7 +225,11 @@ function authWithPasswordForm(data) {
                             type: "button",
                             tabIndex: -1,
                             className: "btn sm transparent secondary circle tooltip-right",
-                            ariaLabel: app.attrs.tooltip(() => data.showPassword ? "Hide password" : "Show password"),
+                            ariaLabel: app.attrs.tooltip(() =>
+                                data.showPassword
+                                    ? uiText("login.hide_password", "Hide password")
+                                    : uiText("login.show_password", "Show password")
+                            ),
                             onclick: () => (data.showPassword = !data.showPassword),
                         },
                         t.i({
@@ -232,7 +245,7 @@ function authWithPasswordForm(data) {
                     className: "link-hint m-t-5",
                     onclick: (e) => e.stopPropagation(),
                 },
-                t.small(null, "Forgotten password"),
+                t.small(null, () => uiText("login.forgot_password", "Forgotten password")),
             ),
         ),
         t.div(
@@ -242,7 +255,10 @@ function authWithPasswordForm(data) {
                     className: () => `btn lg block next ${data.isPasswordAuthSubmitting ? "loading" : ""}`,
                     disabled: () => data.isPasswordAuthSubmitting,
                 },
-                t.span({ className: "txt" }, () => (data.totalSteps > 1 ? "Next" : "Login")),
+                t.span(
+                    { className: "txt" },
+                    () => (data.totalSteps > 1 ? uiText("login.next", "Next") : uiText("login.submit", "Login")),
+                ),
                 t.i({ className: "ri-arrow-right-line", ariaHidden: true }),
             ),
         ),
