@@ -70,13 +70,17 @@ export function setupPwa(base) {
   const themeColor = () => {
     const dark = document.documentElement.getAttribute("data-color-scheme") === "dark";
     const c = getComputedStyle(document.documentElement).getPropertyValue("--psBar").trim() || (dark ? "#1b1b1b" : "#ffffff");
-    document.head.querySelector('meta[name="theme-color"]')?.setAttribute("content", c);
+    // every theme-color tag, the admin's own included (it resets its tag when settings load)
+    document.head.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      if (m.getAttribute("content") !== c) m.setAttribute("content", c);
+    });
   };
   themeColor();
   window.addEventListener("load", themeColor);
   document.addEventListener("ps:styles", themeColor);
   globalThis.matchMedia?.("(max-width: 1023.98px)").addEventListener?.("change", themeColor);
   new MutationObserver(themeColor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-scheme"] });
+  new MutationObserver(themeColor).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
 
   // a home-screen shortcut (Scan, New sale) opens its page even when the app is already open
   window.launchQueue?.setConsumer?.((params) => {

@@ -27,7 +27,10 @@ export function pageStaff() {
 
   innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
 
+  // each opened form gets a number, so a save that answers late only touches the form it came from
+  let formSeq = 0;
   function openForm(s) {
+    formSeq++;
     data.error = "";
     data.saving = false;
     if (!s) Object.assign(data, blank, { mode: "form", language: getLang(), roles: [] }); // no role pre-ticked
@@ -57,6 +60,8 @@ export function pageStaff() {
     const pw = data.isNew || data.resetPassword;
     if (pw) Object.assign(body, { password: data.password, passwordConfirm: data.passwordConfirm });
     data.saving = true;
+    const seq = formSeq;
+    const here = () => seq === formSeq && data.mode === "form";
     try {
       const col = app.pb.collection("staff");
       const self = !data.isNew && app.pb.authStore.record?.id === data.id;
@@ -71,12 +76,13 @@ export function pageStaff() {
         app.store.superuser = fresh; // so the nav follows the new roles/hub
         loadHub();
       }
-      data.mode = "list";
+      if (here()) data.mode = "list";
       load();
     } catch (err) {
-      data.error = errorText(err);
+      if (here()) data.error = errorText(err);
+      else app.toasts.error(errorText(err));
     }
-    data.saving = false;
+    if (seq === formSeq) data.saving = false;
   }
 
   // Staff with recorded history cannot be deleted (the server answers staff_in_use): they are deactivated.
@@ -90,10 +96,11 @@ export function pageStaff() {
         try {
           await app.pb.collection("staff").delete(id);
           app.toasts.success(tr("staff.deleted"));
-          data.mode = "list";
+          if (data.mode === "form" && data.id === id) data.mode = "list";
           load();
         } catch (err) {
-          data.error = errorText(err);
+          if (data.mode === "form" && data.id === id) data.error = errorText(err);
+          else app.toasts.error(errorText(err));
         }
       },
       null,

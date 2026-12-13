@@ -166,3 +166,41 @@ test("leaving a page with its form open leaves no step behind and stops the scre
   assert.equal(w.history.state?.psForm, undefined); // the stale step was dropped
   assert.equal(backs, 0);
 });
+
+test("a sheet step left behind by a change of page is skipped by Back", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const w = phone();
+  const { openSheet } = await import("../files/lib/sheet.js");
+  let closed = 0;
+  openSheet({ title: () => "Scan", body: () => t.p({}, "hi"), onClose: () => closed++ });
+  w.location.hash = "#/sales/new"; // a home-screen shortcut while the sheet is open
+  await tick();
+  assert.equal(closed, 1);
+  w.history.back(); // back to the page: lands on the old sheet step, which is dropped at once
+  await tick(80);
+  assert.equal(w.location.hash, "#/stock");
+  assert.equal(w.history.state?.psSheet, undefined);
+});
+
+test("Back on a confirm over a form closes only the confirm", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const w = phone();
+  w.requestAnimationFrame = globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+  w.document.body.innerHTML = '<div class="page ps-page"><div class="page-content"></div></div>';
+  const { innerScreen } = await import("../files/lib/sheet.js");
+  const data = store({ mode: "list" });
+  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+  data.mode = "form";
+  await tick();
+  // the admin's own confirm dialog, which closes itself on any history change
+  const confirm = w.document.createElement("div");
+  confirm.setAttribute("data-modal-state", "open");
+  w.document.body.appendChild(confirm);
+  w.addEventListener("popstate", () => confirm.setAttribute("data-modal-state", "close"), { once: true });
+  w.history.back();
+  await tick();
+  assert.equal(confirm.getAttribute("data-modal-state"), "close");
+  assert.equal(data.mode, "form");
+  assert.equal(w.history.state?.psForm, 1); // Back again still closes the form
+  w.history.back();
+  await tick();
+  assert.equal(data.mode, "list");
+});

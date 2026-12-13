@@ -11,15 +11,43 @@ const backCloses = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches 
 const phoneSheet = () => !!globalThis.matchMedia?.("(max-width: 640px)").matches
   && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+// a PocketBase dialog (such as a delete confirm) open on top: Back is for that dialog, which closes
+// itself on any history change, so the sheet or form under it stays
+const pbDialogOpen = () => !!document.querySelector('[data-modal-state="open"]');
+
+// Sheets open now that took a history step. A step with no open sheet left behind (the page was
+// reloaded, or the address changed while a sheet was open) is dropped as soon as it is reached,
+// so Back never needs an extra press that does nothing.
+let openSteps = 0;
+let hooked = null;
+const dropStaleStep = () => {
+  if ((history.state?.psSheet || 0) > openSteps) history.back();
+};
+function watchStaleSteps() {
+  if (typeof window === "undefined" || typeof history === "undefined" || hooked === window) return;
+  hooked = window;
+  openSteps = 0;
+  window.addEventListener("popstate", dropStaleStep);
+  dropStaleStep();
+}
+watchStaleSteps(); // at start: a reload keeps the step of a sheet that was open
+
 export function openSheet({ title, body, onClose, className = "" }) {
+  watchStaleSteps();
   let closed = false;
   let dlg;
   let pushed = false;
   // sheets can sit on top of each other: each one only answers Back while it is the top one
   const depth = (history.state?.psSheet || 0) + 1;
+  const sheetHash = window.location.hash;
   const onPop = () => {
     if ((history.state?.psSheet || 0) >= depth) return;
+    if (pbDialogOpen() && window.location.hash === sheetHash) {
+      history.pushState({ ...(history.state || {}), psSheet: depth }, "");
+      return;
+    }
     pushed = false;
+    openSteps--;
     close();
   };
   // close(event?): when called from a click on an in-app link, the link is followed after the
@@ -28,6 +56,7 @@ export function openSheet({ title, body, onClose, className = "" }) {
     if (closed) return;
     closed = true;
     window.removeEventListener("popstate", onPop);
+    if (pushed) openSteps--;
     try { onClose?.(); } catch (err) { console.warn(err); }
     const finish = () => {
       if (dlg.open) dlg.close();
@@ -65,6 +94,7 @@ export function openSheet({ title, body, onClose, className = "" }) {
   if (backCloses()) {
     history.pushState({ ...(history.state || {}), psSheet: depth }, "");
     pushed = true;
+    openSteps++;
     window.addEventListener("popstate", onPop);
   }
   return close;
@@ -136,6 +166,10 @@ export function innerScreen({ isOpen, onBack }) {
   const onPop = () => {
     if (window.location.hash !== pageHash) return leave(); // went to another page, not Back
     if (history.state?.psForm) return;
+    if (pbDialogOpen()) { // Back closed a confirm on top of the form, not the form
+      history.pushState({ ...(history.state || {}), psForm: 1 }, "");
+      return;
+    }
     pushed = false;
     window.removeEventListener("popstate", onPop);
     onBack();

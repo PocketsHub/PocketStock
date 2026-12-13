@@ -649,13 +649,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body.ps-shell, .ps-sheet { -webkit-tap-highlight-color: transparent; }
 /* no double-tap zoom delay on controls; pinch zoom still works for anyone who needs it */
 :is(.ps-page, .ps-sheet, .ps-tabbar, .ps-sidebar) :is(a, button, label, input, select, textarea, .ps-line) { touch-action: manipulation; }
-/* menus, buttons and headings are not text to select, and a long press on them opens no browser menu */
+/* on touch screens, menus, buttons and headings are not text to select, and a long press on them
+   opens no browser menu. With a mouse everything stays selectable, so totals can be copied */
+@media (pointer: coarse) {
 :is(.ps-tabbar, .ps-sidebar, .ps-sheet-head, .ps-head, .ps-hero, .ps-tiles, .ps-quick, .ps-more-grid, .ps-more-actions,
     .ps-stepper, .ps-seg, .ps-section-title, .ps-scan-view, .ps-scan-big, .ps-preview-nav, .ps-totals),
 :is(.ps-page, .ps-sheet) :is(button, .btn, label, .ps-sale-head) {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 :is(.ps-page, .ps-sheet) :is(input, textarea, select, [contenteditable]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}
 :is(.ps-page, .ps-sheet, .ps-tabbar, .ps-sidebar) :is(a, img) { -webkit-user-drag: none; }
 /* only the page scrolls, with no pull-to-refresh and no bounce of the whole window */
 html.ps-standalone, html.ps-standalone body { overscroll-behavior: none; }

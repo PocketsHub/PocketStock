@@ -58,7 +58,10 @@ export function pageProducts() {
     data.loading = false;
   }
 
+  // each opened form gets a number, so a save that answers late only touches the form it came from
+  let formSeq = 0;
   function openForm(p) {
+    formSeq++;
     data.error = "";
     data.file = null;
     data.saving = false;
@@ -137,6 +140,8 @@ export function pageProducts() {
       });
     }
     data.saving = true;
+    const seq = formSeq;
+    const here = () => seq === formSeq && data.mode === "form"; // still on the form that was saved
     try {
       const batch = app.pb.createBatch();
       if (data.isNew) batch.collection("products").create(productBody());
@@ -147,19 +152,18 @@ export function pageProducts() {
       }
       await batch.send();
       app.toasts.success(tr("products.saved"));
-      if (data.mode !== "form") { // closed (Back) while saving: stay on the list
-        data.saving = false;
-        load();
-        return;
+      const id = data.id;
+      if (here()) {
+        const p = await app.pb.collection("products").getOne(id);
+        const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${id}"`, sort: "code" });
+        if (here()) openForm({ ...p, variants });
       }
-      const p = await app.pb.collection("products").getOne(data.id);
-      const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${data.id}"`, sort: "code" });
-      openForm({ ...p, variants });
-      load();
+      load(); // closed (Back) while saving: the list shows the saved product
     } catch (err) {
-      data.error = errorText(err);
+      if (here()) data.error = errorText(err);
+      else app.toasts.error(errorText(err)); // the form is gone: say so where it can be seen
     }
-    data.saving = false;
+    if (seq === formSeq) data.saving = false;
   }
 
   function closeForm() {
