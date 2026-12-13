@@ -1,5 +1,5 @@
 export function pageSuperuserLogin(route) {
-    app.store.title = "Superuser login";
+    app.store.title = "Login";
 
     const data = store({
         authMethods: {},
@@ -29,7 +29,10 @@ export function pageSuperuserLogin(route) {
         data.isAuthMethodsLoading = true;
 
         try {
-            data.authMethods = await app.pb.collection("_superusers").listAuthMethods();
+            // the last login collection is used for the available auth methods
+            // (the superusers collection when no extension has changed the order)
+            const collections = app.store.loginCollections;
+            data.authMethods = await app.pb.collection(collections[collections.length - 1]).listAuthMethods();
 
             data.totalSteps = 1;
             data.mfaId = "";
@@ -96,7 +99,27 @@ async function authWithPassword(data) {
     data.isPasswordAuthSubmitting = true;
 
     try {
-        await app.pb.collection("_superusers").authWithPassword(data.identity, data.password);
+        let lastErr;
+        let authenticated = false;
+
+        for (const collection of app.store.loginCollections) {
+            try {
+                await app.pb.collection(collection).authWithPassword(data.identity, data.password);
+                authenticated = true;
+                break;
+            } catch (err) {
+                lastErr = err;
+                // MFA required - stop and continue with the otp flow
+                if (err.status == 401) {
+                    break;
+                }
+            }
+        }
+
+        if (!authenticated) {
+            throw lastErr;
+        }
+
         app.toasts.removeAll();
         app.store.errors = null;
         window.location.hash = "#/";
@@ -143,14 +166,20 @@ function authWithPasswordForm(data) {
                 { className: "field" },
                 t.label(
                     { htmlFor: "login_identity" },
-                    () => app.utils.sentenize(data.authMethods.password.identityFields.join(" or "), false),
+                    () => {
+                        if (app.store.loginCollections.length > 1) {
+                            return "Username or email";
+                        }
+                        return app.utils.sentenize(data.authMethods.password.identityFields.join(" or "), false);
+                    },
                 ),
                 t.input({
                     id: "login_identity",
                     name: "identity",
                     type: () => {
                         if (
-                            data.authMethods.password.identityFields.length == 1
+                            app.store.loginCollections.length == 1
+                            && data.authMethods.password.identityFields.length == 1
                             && data.authMethods.password.identityFields[0] == "email"
                         ) {
                             return "email";

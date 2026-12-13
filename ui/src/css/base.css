@@ -219,7 +219,7 @@ a {
 ol,
 ul {
     margin: 10px 0;
-    padding-left: var(--spacing);
+    padding-inline-start: var(--spacing);
     li {
         margin-top: 5px;
         margin-bottom: 5px;
@@ -246,10 +246,10 @@ blockquote {
     display: block;
     quotes: none;
     margin: 10px 0;
-    padding-left: 10px;
+    padding-inline-start: 10px;
     font-style: italic;
     color: var(--surfaceTxtHintColor);
-    border-left: 3px solid var(--surfaceAlt2Color);
+    border-inline-start: 3px solid var(--surfaceAlt2Color);
     &::before,
     &::after {
         content: none;
@@ -427,10 +427,10 @@ hr {
     text-align: center !important;
 }
 .txt-left {
-    text-align: left !important;
+    text-align: start !important;
 }
 .txt-right {
-    text-align: right !important;
+    text-align: end !important;
 }
 .txt-warning {
     color: var(--warningColor) !important;
@@ -469,7 +469,7 @@ hr {
     font-size: 0.93em !important;
     font-family: var(--monospaceFontFamily) !important;
     white-space: pre-wrap !important;
-    text-align: left !important;
+    text-align: start !important;
     letter-spacing: 0;
 }
 .txt-nowrap {
@@ -582,13 +582,13 @@ hr {
     margin-top: var(--spacing) !important;
 }
 .m-r-base {
-    margin-right: var(--spacing) !important;
+    margin-inline-end: var(--spacing) !important;
 }
 .m-b-base {
     margin-bottom: var(--spacing) !important;
 }
 .m-l-base {
-    margin-left: var(--spacing) !important;
+    margin-inline-start: var(--spacing) !important;
 }
 .m-sm {
     margin: var(--smSpacing) !important;
@@ -597,13 +597,13 @@ hr {
     margin-top: var(--smSpacing) !important;
 }
 .m-r-sm {
-    margin-right: var(--smSpacing) !important;
+    margin-inline-end: var(--smSpacing) !important;
 }
 .m-b-sm {
     margin-bottom: var(--smSpacing) !important;
 }
 .m-l-sm {
-    margin-left: var(--smSpacing) !important;
+    margin-inline-start: var(--smSpacing) !important;
 }
 .m-auto {
     margin: auto !important;
@@ -612,13 +612,13 @@ hr {
     margin-top: auto !important;
 }
 .m-r-auto {
-    margin-right: auto !important;
+    margin-inline-end: auto !important;
 }
 .m-b-auto {
     margin-bottom: auto !important;
 }
 .m-l-auto {
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
 }
 .m-0 {
     margin: 0px !important;
@@ -627,13 +627,13 @@ hr {
     margin-top: 0px !important;
 }
 .m-r-0 {
-    margin-right: 0px !important;
+    margin-inline-end: 0px !important;
 }
 .m-b-0 {
     margin-bottom: 0px !important;
 }
 .m-l-0 {
-    margin-left: 0px !important;
+    margin-inline-start: 0px !important;
 }
 .m-5 {
     margin: 5px !important;
@@ -642,13 +642,13 @@ hr {
     margin-top: 5px !important;
 }
 .m-r-5 {
-    margin-right: 5px !important;
+    margin-inline-end: 5px !important;
 }
 .m-b-5 {
     margin-bottom: 5px !important;
 }
 .m-l-5 {
-    margin-left: 5px !important;
+    margin-inline-start: 5px !important;
 }
 .m-10 {
     margin: 10px !important;
@@ -657,13 +657,13 @@ hr {
     margin-top: 10px !important;
 }
 .m-r-10 {
-    margin-right: 10px !important;
+    margin-inline-end: 10px !important;
 }
 .m-b-10 {
     margin-bottom: 10px !important;
 }
 .m-l-10 {
-    margin-left: 10px !important;
+    margin-inline-start: 10px !important;
 }
 .m-15 {
     margin: 15px !important;
@@ -672,13 +672,13 @@ hr {
     margin-top: 15px !important;
 }
 .m-r-15 {
-    margin-right: 15px !important;
+    margin-inline-end: 15px !important;
 }
 .m-b-15 {
     margin-bottom: 15px !important;
 }
 .m-l-15 {
-    margin-left: 15px !important;
+    margin-inline-start: 15px !important;
 }
 .m-20 {
     margin: 20px !important;
@@ -687,37 +687,37 @@ hr {
     margin-top: 20px !important;
 }
 .m-r-20 {
-    margin-right: 20px !important;
+    margin-inline-end: 20px !important;
 }
 .m-b-20 {
     margin-bottom: 20px !important;
 }
 .m-l-20 {
-    margin-left: 20px !important;
+    margin-inline-start: 20px !important;
 }
 .m-t-25 {
     margin-top: 25px !important;
 }
 .m-r-25 {
-    margin-right: 25px !important;
+    margin-inline-end: 25px !important;
 }
 .m-b-25 {
     margin-bottom: 25px !important;
 }
 .m-l-25 {
-    margin-left: 25px !important;
+    margin-inline-start: 25px !important;
 }
 .m-t-30 {
     margin-top: 30px !important;
 }
 .m-r-30 {
-    margin-right: 30px !important;
+    margin-inline-end: 30px !important;
 }
 .m-b-30 {
     margin-bottom: 30px !important;
 }
 .m-l-30 {
-    margin-left: 30px !important;
+    margin-inline-start: 30px !important;
 }
 
 .p-base {
@@ -727,13 +727,13 @@ hr {
     padding-top: var(--spacing) !important;
 }
 .p-r-base {
-    padding-right: var(--spacing) !important;
+    padding-inline-end: var(--spacing) !important;
 }
 .p-b-base {
     padding-bottom: var(--spacing) !important;
 }
 .p-l-base {
-    padding-left: var(--spacing) !important;
+    padding-inline-start: var(--spacing) !important;
 }
 .p-sm {
     padding: var(--smSpacing) !important;
@@ -742,13 +742,13 @@ hr {
     padding-top: var(--smSpacing) !important;
 }
 .p-r-sm {
-    padding-right: var(--smSpacing) !important;
+    padding-inline-end: var(--smSpacing) !important;
 }
 .p-b-sm {
     padding-bottom: var(--smSpacing) !important;
 }
 .p-l-sm {
-    padding-left: var(--smSpacing) !important;
+    padding-inline-start: var(--smSpacing) !important;
 }
 .p-0 {
     padding: 0px !important;
@@ -757,13 +757,13 @@ hr {
     padding-top: 0px !important;
 }
 .p-r-0 {
-    padding-right: 0px !important;
+    padding-inline-end: 0px !important;
 }
 .p-b-0 {
     padding-bottom: 0px !important;
 }
 .p-l-0 {
-    padding-left: 0px !important;
+    padding-inline-start: 0px !important;
 }
 .p-5 {
     padding: 5px !important;
@@ -772,13 +772,13 @@ hr {
     padding-top: 5px !important;
 }
 .p-r-5 {
-    padding-right: 5px !important;
+    padding-inline-end: 5px !important;
 }
 .p-b-5 {
     padding-bottom: 5px !important;
 }
 .p-l-5 {
-    padding-left: 5px !important;
+    padding-inline-start: 5px !important;
 }
 .p-10 {
     padding: 10px !important;
@@ -787,13 +787,13 @@ hr {
     padding-top: 10px !important;
 }
 .p-r-10 {
-    padding-right: 10px !important;
+    padding-inline-end: 10px !important;
 }
 .p-b-10 {
     padding-bottom: 10px !important;
 }
 .p-l-10 {
-    padding-left: 10px !important;
+    padding-inline-start: 10px !important;
 }
 .p-15 {
     padding: 15px !important;
@@ -802,13 +802,13 @@ hr {
     padding-top: 15px !important;
 }
 .p-r-15 {
-    padding-right: 15px !important;
+    padding-inline-end: 15px !important;
 }
 .p-b-15 {
     padding-bottom: 15px !important;
 }
 .p-l-15 {
-    padding-left: 15px !important;
+    padding-inline-start: 15px !important;
 }
 .p-20 {
     padding: 20px !important;
@@ -817,37 +817,37 @@ hr {
     padding-top: 20px !important;
 }
 .p-r-20 {
-    padding-right: 20px !important;
+    padding-inline-end: 20px !important;
 }
 .p-b-20 {
     padding-bottom: 20px !important;
 }
 .p-l-20 {
-    padding-left: 20px !important;
+    padding-inline-start: 20px !important;
 }
 .p-t-25 {
     padding-top: 25px !important;
 }
 .p-r-25 {
-    padding-right: 25px !important;
+    padding-inline-end: 25px !important;
 }
 .p-b-25 {
     padding-bottom: 25px !important;
 }
 .p-l-25 {
-    padding-left: 25px !important;
+    padding-inline-start: 25px !important;
 }
 .p-t-30 {
     padding-top: 30px !important;
 }
 .p-r-30 {
-    padding-right: 30px !important;
+    padding-inline-end: 30px !important;
 }
 .p-b-30 {
     padding-bottom: 30px !important;
 }
 .p-l-30 {
-    padding-left: 30px !important;
+    padding-inline-start: 30px !important;
 }
 
 .loader {
@@ -866,7 +866,7 @@ hr {
         display: block;
         user-select: none;
         align-content: center;
-        text-align: left;
+        text-align: start;
         font-weight: normal;
         color: currentColor;
         line-height: var(--loaderSize);
@@ -1058,7 +1058,7 @@ hr {
             display: inline-block;
             vertical-align: top;
             position: absolute;
-            right: -18px;
+            inset-inline-end: -18px;
             top: 0;
             height: 100%;
             line-height: 1;
@@ -1239,7 +1239,7 @@ a.thumb {
         margin-top: 3px;
     }
     .missing-value {
-        text-align: left;
+        text-align: start;
     }
 
     /* variants */

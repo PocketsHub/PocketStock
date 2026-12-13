@@ -32,7 +32,20 @@ export function appHeader() {
                     className: "app-main-nav",
                 },
                 () => {
-                    return app.store.headerLinks.map((link) => {
+                    const links = [
+                        ...(app.store.isSuperuser ? app.store.headerLinks : []),
+                        ...app.store.extraNav
+                            .filter((item) => !item.visible || item.visible())
+                            .map((item) => ({
+                                href: item.href,
+                                icon: item.icon,
+                                get label() {
+                                    return typeof item.label == "function" ? item.label() : item.label;
+                                },
+                            })),
+                    ];
+
+                    return links.map((link) => {
                         const isLocal = link.href.startsWith("#/");
 
                         return t.a(
@@ -63,7 +76,10 @@ export function appHeader() {
                     className: "header-link logged-user txt-normal",
                     "html-popovertarget": "logged-user-dropdown",
                 },
-                t.span({ className: "superuser-name txt-ellipsis" }, () => app.store.superuser?.email),
+                t.span(
+                    { className: "superuser-name txt-ellipsis" },
+                    () => app.store.superuser?.name || app.store.superuser?.username || app.store.superuser?.email,
+                ),
                 t.i({ className: "ri-arrow-drop-down-line", ariaHidden: true }),
             ),
             t.div(
@@ -73,18 +89,26 @@ export function appHeader() {
                     className: "dropdown sm nowrap logged-user-dropdown",
                     popover: "auto",
                 },
-                t.a(
-                    {
-                        className: "dropdown-item dropdown-item-manage",
-                        href: "#/collections?collection=_superusers",
-                        onclick: (e) => {
-                            e.target.closest(".dropdown").hidePopover();
-                        },
-                    },
-                    t.i({ className: "ri-group-line", ariaHidden: true }),
-                    t.span({ className: "txt" }, "Manage superusers"),
-                ),
-                t.hr(),
+                () => {
+                    if (!app.store.isSuperuser) {
+                        return;
+                    }
+
+                    return [
+                        t.a(
+                            {
+                                className: "dropdown-item dropdown-item-manage",
+                                href: "#/collections?collection=_superusers",
+                                onclick: (e) => {
+                                    e.target.closest(".dropdown").hidePopover();
+                                },
+                            },
+                            t.i({ className: "ri-group-line", ariaHidden: true }),
+                            t.span({ className: "txt" }, "Manage superusers"),
+                        ),
+                        t.hr(),
+                    ];
+                },
                 t.button(
                     {
                         type: "button",

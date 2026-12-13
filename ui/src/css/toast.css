@@ -45,7 +45,7 @@
         width: 100%;
         gap: 10px;
         align-items: center;
-        text-align: left;
+        text-align: start;
         word-break: break-word;
         min-height: var(--lgBtnHeight);
         padding: max(5px, calc(var(--inputPadding) - 5px)) var(--inputPadding);
@@ -55,11 +55,11 @@
         font-size: 1.2em;
         min-height: 0;
         padding: 5px 10px;
-        margin-left: -1px;
+        margin-inline-start: -1px;
         color: var(--toastAccentColor);
-        border-top-left-radius: var(--borderRadius);
-        border-bottom-left-radius: var(--borderRadius);
-        border-right: 1px solid color-mix(in srgb, var(--toastAccentColor), transparent 90%);
+        border-start-start-radius: var(--borderRadius);
+        border-end-start-radius: var(--borderRadius);
+        border-inline-end: 1px solid color-mix(in srgb, var(--toastAccentColor), transparent 90%);
         [data-color-scheme="dark"] & {
             border-color: color-mix(in srgb, var(--toastAccentColor), transparent 75%);
         }
@@ -106,12 +106,12 @@
     position: fixed;
     z-index: 9999;
     bottom: var(--spacing);
-    left: 0;
+    inset-inline-start: 0;
     width: 100%;
     pointer-events: none !important;
     .toast {
         pointer-events: auto;
-        margin-left: auto;
-        margin-right: auto;
+        margin-inline-start: auto;
+        margin-inline-end: auto;
     }
 }

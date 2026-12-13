@@ -15,6 +15,9 @@ window.app.routes = window.app.routes || {};
 
 window.app.routes.fallbackPath = "#/collections";
 
+// where non-superusers are redirected when accessing a superuser-only route
+window.app.routes.homePath = "#/collections";
+
 /**
  * @callback RouteHandler
  * @param {Object} route
@@ -73,6 +76,35 @@ app.routes.guestOnly = function(path, handler) {
  * @param {RouteHandler} handler
  */
 app.routes.superuserOnly = function(path, handler) {
+    if (app.store._ready) {
+        throw new Error("the router is already initialized");
+    }
+
+    routeDefs[path] = async (route) => {
+        if (!app.pb.authStore.isValid || !app.pb.authStore.record?.id) {
+            window.location.hash = "#/login";
+            return;
+        }
+
+        if (!app.store.isSuperuser) {
+            window.location.hash = app.routes.homePath;
+            return;
+        }
+
+        app.store.showHeader = true;
+        app.store.page = await handler(route);
+    };
+};
+
+/**
+ * Registers a new route accessible by any authenticated record
+ * (the layout has a top-nav header).
+ * If the user is not authenticated, they are redirected to the login page.
+ *
+ * @param {string} path
+ * @param {RouteHandler} handler
+ */
+app.routes.authOnly = function(path, handler) {
     if (app.store._ready) {
         throw new Error("the router is already initialized");
     }

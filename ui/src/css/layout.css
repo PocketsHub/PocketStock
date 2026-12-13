@@ -45,8 +45,8 @@
     }
     @media (max-width: 400px) {
         gap: 7px;
-        padding-left: 5px;
-        padding-right: 5px;
+        padding-inline-start: 5px;
+        padding-inline-end: 5px;
     }
 }
 
@@ -82,19 +82,19 @@
         pointer-events: none;
     }
     &::before {
-        left: -5px;
-        margin-right: calc(-1 * (var(--headerItemsGap) + 1px));
+        inset-inline-start: -5px;
+        margin-inline-end: calc(-1 * (var(--headerItemsGap) + 1px));
         box-shadow: 2px 0px 4px 1px rgba(0, 0, 0, 0.4);
-        @container scroll-state(scrollable: left) {
+        @container scroll-state(scrollable: inline-start) {
             opacity: 1;
             transition: opacity var(--animationSpeed);
         }
     }
     &::after {
-        right: -5px;
-        margin-left: calc(-1 * (var(--headerItemsGap) + 1px));
+        inset-inline-end: -5px;
+        margin-inline-start: calc(-1 * (var(--headerItemsGap) + 1px));
         box-shadow: -2px 0px 4px 1px rgba(0, 0, 0, 0.4);
-        @container scroll-state(scrollable: right) {
+        @container scroll-state(scrollable: inline-end) {
             opacity: 1;
             transition: opacity var(--animationSpeed);
         }
@@ -151,12 +151,12 @@
     background: var(--surfaceColor);
     border-radius: var(--lgBorderRadius);
     &:first-child {
-        border-top-left-radius: 0;
-        border-top-right-radius: 0;
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
     }
     &:last-child {
-        border-bottom-left-radius: 0;
-        border-bottom-right-radius: 0;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
     }
 }
 .page-content {
@@ -197,7 +197,7 @@
 }
 .page-header-primary-btns {
     gap: var(--smSpacing);
-    margin-left: auto;
+    margin-inline-start: auto;
     .btn {
         flex-wrap: nowrap;
         white-space: nowrap;
@@ -207,8 +207,8 @@
         .btn {
             flex-grow: 1;
             flex-basis: 0;
-            padding-left: 10px;
-            padding-right: 10px;
+            padding-inline-start: 10px;
+            padding-inline-end: 10px;
         }
     }
     @media (max-width: 550px) {
@@ -271,7 +271,7 @@
                 pointer-events: none;
                 user-select: none;
                 top: 50%;
-                left: calc(var(--creditsGap) / -2);
+                inset-inline-start: calc(var(--creditsGap) / -2);
                 width: 1px;
                 height: 10px;
                 margin-top: -5px;
@@ -303,7 +303,7 @@
     flex-shrink: 0;
     overflow: auto;
     background: var(--surfaceAlt1Color);
-    border-right: 1px solid var(--surfaceAlt2Color);
+    border-inline-end: 1px solid var(--surfaceAlt2Color);
     backface-visibility: hidden; /* helps "smoothing" the clipped edge */
     .sidebar-content {
         position: relative;
@@ -321,12 +321,12 @@
                 content: "";
                 position: sticky;
                 display: block;
-                left: 0;
+                inset-inline-start: 0;
                 z-index: 9;
                 width: auto;
                 height: 1px;
-                margin-left: calc(-1 * var(--sidebarSpacing));
-                margin-right: calc(-1 * var(--sidebarSpacing));
+                margin-inline-start: calc(-1 * var(--sidebarSpacing));
+                margin-inline-end: calc(-1 * var(--sidebarSpacing));
                 pointer-events: none;
                 opacity: 0;
             }
@@ -422,8 +422,8 @@
                 position: relative;
                 top: auto;
                 bottom: auto;
-                left: auto;
-                right: auto;
+                inset-inline-start: auto;
+                inset-inline-end: auto;
                 order: 1;
                 padding: 0;
                 margin: 0;
@@ -514,8 +514,8 @@
             }
             .pin {
                 font-size: 0.8em;
-                margin-left: auto;
-                margin-right: -5px;
+                margin-inline-start: auto;
+                margin-inline-end: -5px;
                 padding: 2px;
                 color: var(--surfaceTxtDisabledColor);
                 border-radius: var(--borderRadius);
@@ -557,14 +557,14 @@
 
     .dragline {
         position: absolute;
-        right: 0;
+        inset-inline-end: 0;
         top: 0;
     }
 
     &[data-responsive="true"] {
         position: absolute;
         z-index: 9;
-        left: 0;
+        inset-inline-start: 0;
         top: 0;
         height: 100%;
         opacity: 0;

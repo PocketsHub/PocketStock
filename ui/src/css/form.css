@@ -4,7 +4,7 @@ button {
     background: none;
     padding: 0;
     color: inherit;
-    text-align: left;
+    text-align: start;
     font-family: inherit;
     font-size: inherit;
     font-weight: inherit;
@@ -205,8 +205,8 @@ button {
     }
     &.sm {
         --btnGap: 5px;
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-inline-start: 12px;
+        padding-inline-end: 12px;
         min-height: var(--smBtnHeight);
         font-size: var(--smFontSize);
         line-height: var(--smLineHeight);
@@ -307,12 +307,12 @@ button {
             position: absolute;
             flex-shrink: 0;
             top: 50%;
-            left: 50%;
+            inset-inline-start: 50%;
             width: var(--size);
             height: var(--size);
             line-height: var(--size);
             margin-top: calc(var(--size) / -2);
-            margin-left: calc(var(--size) / -2);
+            margin-inline-start: calc(var(--size) / -2);
             padding: 0;
             color: inherit;
             font-size: 1.4rem;
@@ -357,35 +357,35 @@ button {
     min-width: 0;
 
     > .btn ~ .btn {
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-        border-left: 1px solid var(--primaryAlt1Color);
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+        border-inline-start: 1px solid var(--primaryAlt1Color);
         &.outline {
-            border-left: 0;
+            border-inline-start: 0;
         }
         &.secondary {
-            border-left-color: var(--secondaryAlt1Color);
+            border-inline-start-color: var(--secondaryAlt1Color);
         }
         &.info {
-            border-left-color: var(--infoAlt1Color);
+            border-inline-start-color: var(--infoAlt1Color);
         }
         &.success {
-            border-left-color: var(--successAlt1Color);
+            border-inline-start-color: var(--successAlt1Color);
         }
         &.warning {
-            border-left-color: var(--warningAlt1Color);
+            border-inline-start-color: var(--warningAlt1Color);
         }
         &.danger {
-            border-left-color: var(--dangerAlt1Color);
+            border-inline-start-color: var(--dangerAlt1Color);
         }
         &.disabled,
         &[disabled] {
-            border-left-color: var(--surfaceAlt3Color);
+            border-inline-start-color: var(--surfaceAlt3Color);
         }
     }
     > .btn:has(~ .btn) { /* don't use first/last-child as it could be a dropdown */
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
     }
 
     &.full-width {
@@ -468,7 +468,7 @@ button {
     input[type="range"] {
         -webkit-appearance: none;
         position: relative;
-        left: var(--inputPadding);
+        inset-inline-start: var(--inputPadding);
         width: calc(100% - 2 * var(--inputPadding));
         min-height: 0;
         height: 6px;
@@ -565,12 +565,12 @@ button {
     background: var(--inputColor);
     transition: background var(--animationSpeed);
     &:not(.addon) > :first-child:not(.btn) {
-        border-top-left-radius: inherit;
-        border-top-right-radius: inherit;
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
     }
     &:not(.addon) > :last-child:not(.btn) {
-        border-bottom-left-radius: inherit;
-        border-bottom-right-radius: inherit;
+        border-end-start-radius: inherit;
+        border-end-end-radius: inherit;
     }
 
     label {
@@ -660,8 +660,8 @@ button {
         margin: 0 -3px;
         width: auto;
         border: 1px solid var(--inputBorderColor);
-        border-left: 0;
-        border-right: 0;
+        border-inline-start: 0;
+        border-inline-end: 0;
         border-radius: 0;
         gap: 0;
         .list-item {
@@ -719,7 +719,7 @@ button {
 
     display: flex;
     gap: 10px;
-    text-align: left;
+    text-align: start;
     align-items: center;
     padding: 0;
     background: none;
@@ -754,7 +754,7 @@ button {
             content: "";
             display: block;
             position: absolute;
-            left: 0;
+            inset-inline-start: 0;
             top: 0;
             width: var(--checkboxSize);
             height: var(--checkboxSize);
@@ -773,7 +773,7 @@ button {
             justify-content: center;
             position: absolute;
             z-index: 1;
-            left: 0;
+            inset-inline-start: 0;
             top: 0;
             width: var(--checkboxSize);
             height: var(--checkboxSize);
@@ -822,7 +822,7 @@ button {
     input.sm ~ label {
         --checkboxSize: 18px;
         font-size: var(--smFontSize);
-        padding-left: calc(var(--checkboxSize) + 5px);
+        padding-inline-start: calc(var(--checkboxSize) + 5px);
         gap: 3px;
         &:after {
             font-size: 1.12em;
@@ -836,7 +836,7 @@ button {
     input.switch ~ label {
         --switchTranslateX: 0;
         min-height: var(--switchH);
-        padding-left: calc(var(--switchW) + 8px);
+        padding-inline-start: calc(var(--switchW) + 8px);
         &::before {
             border: 0;
             width: var(--switchW);
@@ -847,7 +847,7 @@ button {
         &::after {
             content: "";
             top: 4px;
-            left: 4px;
+            inset-inline-start: 4px;
             height: calc(var(--switchH) - 8px);
             width: calc(var(--switchH) - 5px);
             opacity: 1;
@@ -876,7 +876,7 @@ button {
             background: var(--checkboxActiveColor);
         }
         &::after {
-            left: 4px;
+            inset-inline-start: 4px;
             box-shadow: -1px 0px 2px 0px rgba(0, 0, 0, 0.2);
         }
         &:active::after {
@@ -932,9 +932,9 @@ button {
             content: "\EA4E";
             display: block;
             align-content: center;
-            text-align: right;
-            margin-left: auto;
-            margin-right: -2px;
+            text-align: end;
+            margin-inline-start: auto;
+            margin-inline-end: -2px;
             font-size: 1.2rem;
             font-family: var(--iconFontFamily);
             transition: color var(--animationSpeed);
@@ -964,7 +964,7 @@ button {
         .selected-item {
             flex-grow: 1;
             .btn-option-unset {
-                margin-left: auto;
+                margin-inline-start: auto;
             }
         }
         .selected-container{
@@ -1004,12 +1004,12 @@ button {
     width: 100%;
     align-items: stretch;
     .field:not(:first-child) {
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
     }
     .field:not(:last-child) {
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
     }
     .delimiter {
         width: 1px;
@@ -1024,10 +1024,10 @@ button {
         padding: 0 var(--inputPadding);
     }
     .addon:has(+ .field) {
-        padding-right: 0;
+        padding-inline-end: 0;
     }
     .field + .addon {
-        padding-left: 0;
+        padding-inline-start: 0;
     }
     .addon:has(+ .field:focus-within),
     .field:focus-within + .addon {
@@ -1119,7 +1119,7 @@ button {
         word-spacing: normal;
         word-break: normal;
         word-wrap: normal;
-        text-align: left;
+        text-align: start;
         font-weight: normal;
         letter-spacing: normal;
         font-size: 0.96rem;
@@ -1128,7 +1128,7 @@ button {
     }
     .highlight-overlay {
         position: absolute;
-        left: 0;
+        inset-inline-start: 0;
         top: 0;
         pointer-events: none;
     }

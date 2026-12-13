@@ -9,7 +9,17 @@ window.app.store = store({
     _ready: false,
 
     // the current authenticated superuser
+    // (holds the auth record of any collection; see isSuperuser)
     superuser: null,
+    get isSuperuser() {
+        return app.store.superuser?.collectionName == "_superusers";
+    },
+
+    // auth collections tried (in order) by the login form
+    loginCollections: ["_superusers"],
+
+    // extra header nav links: { href, icon, label: () => string, visible: () => bool }
+    extraNav: [],
 
     // used to force hiding the header even when authenticated
     showHeader: true,
@@ -251,10 +261,8 @@ window.addEventListener("hashchange", () => {
 watch(() => {
     let titleParts = app.utils.toArray(app.store.title);
 
-    const appName = app.store.settings?.meta?.appName || "";
-    if (appName) {
-        titleParts.push(appName);
-    }
+    const appName = app.store.settings?.meta?.appName || "PocketStock";
+    titleParts.push(appName);
 
     document.title = titleParts.join(" - ");
 });

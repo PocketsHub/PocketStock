@@ -8,16 +8,16 @@ table {
     th {
         padding: 10px max(var(--tableSpacing), 10px);
         vertical-align: middle;
-        text-align: left;
+        text-align: start;
         height: var(--btnHeight);
         background: var(--surfaceColor);
         border: 1px solid var(--surfaceAlt2Color);
         border-bottom-width: 0;
         &:not(:first-child) {
-            border-left: 0;
+            border-inline-start: 0;
         }
         &:not(:last-child) {
-            border-right: 0;
+            border-inline-end: 0;
         }
         @media (max-width: 600px) {
             padding: 5px;
@@ -25,18 +25,18 @@ table {
     }
     > :first-child > tr:first-child {
         > :first-child {
-            border-top-left-radius: var(--borderRadius);
+            border-start-start-radius: var(--borderRadius);
         }
         > :last-child {
-            border-top-right-radius: var(--borderRadius);
+            border-start-end-radius: var(--borderRadius);
         }
     }
     > :last-child > tr:last-child {
         > :first-child {
-            border-bottom-left-radius: var(--borderRadius);
+            border-end-start-radius: var(--borderRadius);
         }
         > :last-child {
-            border-bottom-right-radius: var(--borderRadius);
+            border-end-end-radius: var(--borderRadius);
         }
         > td,
         > th {
@@ -53,7 +53,7 @@ table {
     /* special cols */
     th.sort-handle {
         position: relative;
-        padding-right: 40px;
+        padding-inline-end: 40px;
         outline: 0;
         cursor: pointer;
         user-select: none;
@@ -63,7 +63,7 @@ table {
                 content: "\EA4C";
                 display: block;
                 position: absolute;
-                right: var(--tableSpacing);
+                inset-inline-end: var(--tableSpacing);
                 top: 50%;
                 transform: translateY(-50%);
                 font-weight: normal;
@@ -104,42 +104,42 @@ table {
         &.col-bulk-select {
             min-width: 62px;
             width: 1%;
-            left: 0;
-            padding-right: 5px;
+            inset-inline-start: 0;
+            padding-inline-end: 5px;
             .field {
                 width: auto;
             }
             .loader {
                 position: absolute;
                 top: 10px;
-                margin-left: -2px;
+                margin-inline-start: -2px;
             }
             &::after {
                 content: "";
                 display: block;
                 position: absolute;
                 top: 0;
-                right: 0;
+                inset-inline-end: 0;
                 width: 1px;
                 height: 100%;
                 opacity: 0;
                 pointer-events: none;
                 box-shadow: var(--leftScrollShadow);
-                @container scroll-state(scrollable: left) {
+                @container scroll-state(scrollable: inline-start) {
                     opacity: 1;
                     transition: opacity var(--animationSpeed);
                 }
             }
             @media (max-width: 600px) {
-                padding-right: 0;
+                padding-inline-end: 0;
                 min-width: 50px;
             }
         }
         &.col-meta {
             width: 1%;
-            right: 0;
-            text-align: right;
-            padding-left: 10px;
+            inset-inline-end: 0;
+            text-align: end;
+            padding-inline-start: 10px;
             padding-top: 4px;
             padding-bottom: 5px;
             &::before {
@@ -147,13 +147,13 @@ table {
                 display: block;
                 position: absolute;
                 top: 0;
-                left: 0;
+                inset-inline-start: 0;
                 width: 1px;
                 height: 100%;
                 opacity: 0;
                 pointer-events: none;
                 box-shadow: var(--rightScrollShadow);
-                @container scroll-state(scrollable: right) {
+                @container scroll-state(scrollable: inline-end) {
                     opacity: 1;
                     transition: opacity var(--animationSpeed);
                 }
@@ -168,7 +168,7 @@ table {
                 will-change: transform, color;
             }
             @media (max-width: 600px) {
-                padding-left: 5px;
+                padding-inline-start: 5px;
             }
         }
         &.col-field-type-date,
@@ -212,7 +212,7 @@ table {
         }
     }
     .col-copy {
-        padding-left: 0;
+        padding-inline-start: 0;
         .copy-to-clipboard {
             opacity: 0;
             transform: translateX(3px);
@@ -243,7 +243,7 @@ table {
             position: absolute;
             z-index: -1;
             bottom: 0;
-            left: 0;
+            inset-inline-start: 0;
             width: 100%;
             height: 1px;
             opacity: 0;
@@ -303,8 +303,8 @@ table {
     width: auto;
     min-height: 130px;
     overflow: auto;
-    margin-left: calc(-1 * var(--spacing));
-    margin-right: calc(-1 * var(--spacing));
+    margin-inline-start: calc(-1 * var(--spacing));
+    margin-inline-end: calc(-1 * var(--spacing));
     container-type: inline-size scroll-state;
 
     .label {
@@ -316,8 +316,8 @@ table {
         position: sticky;
         z-index: 3;
         width: 100%;
-        left: var(--spacing);
-        right: var(--spacing);
+        inset-inline-start: var(--spacing);
+        inset-inline-end: var(--spacing);
         max-width: calc(100cqw - (2 * var(--spacing)));
     }
     table {
@@ -326,18 +326,18 @@ table {
     }
     table > :first-child > tr:first-child {
         > :first-child {
-            border-top-left-radius: 0;
+            border-start-start-radius: 0;
         }
         > :last-child {
-            border-top-right-radius: 0;
+            border-start-end-radius: 0;
         }
     }
     table > :last-child > tr:last-child {
         > :first-child {
-            border-bottom-left-radius: 0;
+            border-end-start-radius: 0;
         }
         > :last-child {
-            border-bottom-right-radius: 0;
+            border-end-end-radius: 0;
         }
     }
     td,
@@ -346,10 +346,10 @@ table {
         border-radius: 0;
         border-bottom: 1px solid var(--surfaceAlt2Color);
         &:first-child {
-            padding-left: var(--spacing);
+            padding-inline-start: var(--spacing);
         }
         &:last-child {
-            padding-right: var(--spacing);
+            padding-inline-end: var(--spacing);
         }
     }
     th {
@@ -372,7 +372,7 @@ table {
         content: "";
         position: sticky;
         display: block;
-        left: 0;
+        inset-inline-start: 0;
         z-index: 9;
         width: 100%;
         height: 1px;
@@ -474,7 +474,7 @@ table {
                 }
             }
             .record-field-view {
-                text-align: left;
+                text-align: start;
             }
         }
         td.col-bulk-select {
@@ -508,7 +508,7 @@ table {
             }
             &.col-meta {
                 padding: 0;
-                margin-left: auto;
+                margin-inline-start: auto;
             }
         }
         .label {
@@ -518,10 +518,10 @@ table {
     .page-table-wrapper .responsive-table {
         border: 0;
         tr {
-            border-left: 0;
-            border-right: 0;
-            padding-left: var(--spacing);
-            padding-right: var(--spacing);
+            border-inline-start: 0;
+            border-inline-end: 0;
+            padding-inline-start: var(--spacing);
+            padding-inline-end: var(--spacing);
         }
     }
 }

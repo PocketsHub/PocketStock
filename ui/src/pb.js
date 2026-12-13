@@ -47,7 +47,7 @@ if (app.pb.authStore.isValid) {
 
 // load initial store data
 app.pb.authStore.onChange((_, record) => {
-    if (record?.id) {
+    if (record?.id && record.collectionName == "_superusers") {
         app.store.loadCollections();
         app.store.loadSettings();
         app.store.loadOAuth2Providers();
