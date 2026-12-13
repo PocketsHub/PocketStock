@@ -9,3 +9,14 @@ html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh A
   .ps-page { padding-inline: 8px; }
   .app-main-nav { overflow-x: auto; }
 }
+.ps-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block-end: 12px; }
+.ps-search { flex: 1 1 12rem; min-inline-size: 0; }
+.ps-inline { margin: 0; }
+.ps-table-wrap { overflow-x: auto; }
+.ps-table td, .ps-table th { white-space: nowrap; text-align: start; }
+.ps-form { max-inline-size: 40rem; display: flex; flex-direction: column; gap: 12px; }
+.ps-thumb { display: block; inline-size: 64px; block-size: 64px; object-fit: cover; border-radius: 6px; margin-block-end: 6px; }
+.ps-variant-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block-end: 8px; }
+.ps-variant-row input { flex: 1 1 7rem; min-inline-size: 0; }
+.ps-code { font-size: 0.85em; opacity: 0.8; }
+.ps-actions { display: flex; gap: 8px; justify-content: flex-end; }

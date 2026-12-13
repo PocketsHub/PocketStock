@@ -295,8 +295,10 @@ func up(app core.App) error {
 		return err
 	}
 
-	app.Settings().Meta.AppName = "PocketStock"
-	return app.Save(app.Settings())
+	appSettings := app.Settings()
+	appSettings.Meta.AppName = "PocketStock"
+	appSettings.Batch.Enabled = true // the dashboard creates products and variants with one batch request
+	return app.Save(appSettings)
 }
 
 func down(app core.App) error {

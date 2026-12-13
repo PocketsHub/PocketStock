@@ -3,11 +3,12 @@
 // page modules are imported lazily and the registered handlers wait for them.
 const base = (p) => app.pb.buildURL("/_/extensions/pocketstock/" + p);
 const S = store({ ready: false }); // flips once the lib modules are loaded (makes labels/visibility reactive)
-let i18n, nav, home;
+let i18n, nav, home, products;
 const loaded = (async () => {
   i18n = await import(base("lib/i18n.js"));
   nav = await import(base("lib/nav.js"));
   home = await import(base("pages/home.js"));
+  products = await import(base("pages/products.js"));
 
   // language: staff.language, else localStorage, else en
   const rec = app.pb.authStore.record;
@@ -57,6 +58,7 @@ app.routes.authOnly("#/stock", async () => {
 for (const [href, key] of pages) {
   app.routes.authOnly(href, async () => {
     await loaded;
+    if (href === "#/stock/products") return products.pageProducts();
     return home.pageSoon(key)();
   });
 }

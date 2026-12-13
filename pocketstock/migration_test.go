@@ -35,6 +35,7 @@ func TestMigration_SeedsAndCollections(t *testing.T) {
 	}
 	assertEq(t, len(mains), 1)
 	assertEq(t, app.Settings().Meta.AppName, "PocketStock")
+	assertEq(t, app.Settings().Batch.Enabled, true)
 }
 
 func TestFixture_Builds(t *testing.T) {

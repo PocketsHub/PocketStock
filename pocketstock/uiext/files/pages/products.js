@@ -1,0 +1,279 @@
+import { tr, errorText } from "../lib/i18n.js";
+import { formatMoney, parseMoney } from "../lib/money.js";
+import { can } from "../lib/nav.js";
+import { newId, priceRange } from "../lib/catalog.js";
+
+const emptyRow = () => ({ key: newId(), id: "", code: "", name: "", size: "", color: "", price: "", active: true });
+
+export function pageProducts() {
+  app.store.title = tr("app.name");
+
+  const data = store({
+    loading: true,
+    items: [], // [{...product, variants: []}]
+    currency: "",
+    q: "",
+    showInactive: false,
+    mode: "list", // list | form
+    // form state
+    id: "",
+    isNew: true,
+    saving: false,
+    error: "",
+    code: "",
+    name: "",
+    description: "",
+    active: true,
+    image: "", // existing file name
+    file: null,
+    hasSizes: false,
+    rows: [],
+  });
+
+  async function load() {
+    data.loading = true;
+    try {
+      if (!data.currency) {
+        const s = await app.pb.collection("stock_settings").getFirstListItem("");
+        data.currency = s.currency || "";
+      }
+      const q = data.q.trim().replace(/[\\"]/g, "");
+      const filters = [];
+      if (!data.showInactive) filters.push("active = true");
+      if (q) filters.push(`(code ~ "${q}" || name ~ "${q}")`);
+      const products = await app.pb.collection("products").getFullList({ sort: "code", filter: filters.join(" && ") });
+      const variants = await app.pb.collection("variants").getFullList({ sort: "code", filter: data.showInactive ? "" : "active = true" });
+      const byProduct = {};
+      for (const v of variants) (byProduct[v.product] ||= []).push(v);
+      data.items = products.map((p) => ({ ...p, variants: byProduct[p.id] || [] }));
+    } catch (err) {
+      if (!err.isAbort) app.toasts.error(errorText(err));
+    }
+    data.loading = false;
+  }
+
+  function openForm(p) {
+    data.error = "";
+    data.file = null;
+    data.saving = false;
+    if (!p) {
+      Object.assign(data, { mode: "form", id: newId(), isNew: true, code: "", name: "", description: "", active: true, image: "", hasSizes: false, rows: [emptyRow()] });
+      return;
+    }
+    const rows = p.variants.map((v) => ({ key: v.id, id: v.id, code: v.code, name: v.name, size: v.size, color: v.color, price: formatMoney(v.price, ""), active: v.active }));
+    const activeRows = rows.filter((r) => r.active);
+    Object.assign(data, {
+      mode: "form", id: p.id, isNew: false, code: p.code, name: p.name, description: p.description || "", active: p.active,
+      image: p.image || "", hasSizes: activeRows.length > 1 || activeRows.some((r) => r.name !== ""),
+      rows: rows.length ? rows : [emptyRow()],
+    });
+  }
+
+  async function edit(p) {
+    // open with the freshest variants, including inactive ones (so they can be reactivated)
+    try {
+      const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${p.id}"`, sort: "code" });
+      openForm({ ...p, variants });
+    } catch (err) {
+      app.toasts.error(errorText(err));
+    }
+  }
+
+  function removeRow(row) {
+    if (row.id) row.active = false; // stock history references it: deactivate, never delete
+    else data.rows = data.rows.filter((r) => r.key !== row.key);
+  }
+
+  function productBody() {
+    const body = { name: data.name.trim(), description: data.description, active: data.active };
+    if (data.isNew) body.id = data.id;
+    if (!data.file) return body;
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(body)) fd.append(k, String(v));
+    fd.append("image", data.file);
+    return fd;
+  }
+
+  async function save() {
+    data.error = "";
+    if (!data.name.trim()) {
+      data.error = tr("products.err_name");
+      return;
+    }
+    const rows = data.hasSizes ? data.rows : data.rows.slice(0, 1);
+    const live = rows.filter((r) => r.active);
+    if (!live.length) {
+      data.error = tr("products.err_variants");
+      return;
+    }
+    const bodies = [];
+    for (const r of rows) {
+      const price = parseMoney(r.price);
+      if (r.active && price === null) {
+        data.error = tr("products.err_price");
+        return;
+      }
+      if (r.active && data.hasSizes && !(r.name.trim() || r.size.trim() || r.color.trim())) {
+        data.error = tr("products.err_variant_name");
+        return;
+      }
+      bodies.push({
+        row: r,
+        body: {
+          product: data.id,
+          name: data.hasSizes ? r.name.trim() : "",
+          size: data.hasSizes ? r.size.trim() : "",
+          color: data.hasSizes ? r.color.trim() : "",
+          price: price ?? 0,
+          active: r.active,
+        },
+      });
+    }
+    data.saving = true;
+    try {
+      const batch = app.pb.createBatch();
+      if (data.isNew) batch.collection("products").create(productBody());
+      else batch.collection("products").update(data.id, productBody());
+      for (const { row, body } of bodies) {
+        if (row.id) batch.collection("variants").update(row.id, body);
+        else if (row.active) batch.collection("variants").create(body);
+      }
+      await batch.send();
+      app.toasts.success(tr("products.saved"));
+      const p = await app.pb.collection("products").getOne(data.id);
+      const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${data.id}"`, sort: "code" });
+      openForm({ ...p, variants });
+      load();
+    } catch (err) {
+      data.error = errorText(err);
+    }
+    data.saving = false;
+  }
+
+  function closeForm() {
+    data.mode = "list";
+    load();
+  }
+
+  const field = (label, ...children) => t.div({ className: "field" }, t.label({}, () => tr(label)), ...children);
+
+  function rowView(row) {
+    return t.div(
+      { rid: row.key, className: "ps-variant-row" },
+      row.code ? t.span({ className: "ps-code txt-code" }, row.code) : "",
+      () =>
+        data.hasSizes
+        ? [
+            t.input({ type: "text", placeholder: () => tr("products.variant_name"), value: () => row.name, oninput: (e) => (row.name = e.target.value) }),
+            t.input({ type: "text", placeholder: () => tr("products.size"), value: () => row.size, oninput: (e) => (row.size = e.target.value) }),
+            t.input({ type: "text", placeholder: () => tr("products.color"), value: () => row.color, oninput: (e) => (row.color = e.target.value) }),
+          ]
+        : "",
+      t.input({ type: "text", inputMode: "decimal", placeholder: () => tr("products.price") + (data.currency ? " (" + data.currency + ")" : ""), value: () => row.price, oninput: (e) => (row.price = e.target.value) }),
+      () =>
+        data.hasSizes
+        ? t.button({ type: "button", className: "btn sm transparent danger circle", title: () => tr("products.remove_variant"), onclick: () => removeRow(row) }, t.i({ className: "ri-delete-bin-line" }))
+        : "",
+    );
+  }
+
+  function formView() {
+    return t.form(
+      { className: "ps-form", onsubmit: (e) => { e.preventDefault(); save(); } },
+      data.code ? t.p({ className: "ps-codeline" }, () => tr("products.code") + ": ", t.strong({ className: "txt-code" }, data.code)) : "",
+      field("products.name", t.input({ type: "text", required: true, value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
+      field("products.description", t.textarea({ rows: 2, value: () => data.description, oninput: (e) => (data.description = e.target.value) })),
+      field(
+        "products.image",
+        () => (data.image && !data.file ? t.img({ className: "ps-thumb", src: app.pb.files.getURL({ collectionId: "products", collectionName: "products", id: data.id }, data.image, { thumb: "100x100" }), alt: "" }) : ""),
+        t.input({ type: "file", accept: "image/jpeg,image/png,image/webp,image/heic", onchange: (e) => (data.file = e.target.files[0] || null) }),
+      ),
+      t.div(
+        { className: "field" },
+        t.input({
+          id: "ps-has-sizes", type: "checkbox", className: "switch", checked: () => data.hasSizes,
+          disabled: () => !data.isNew && data.rows.filter((r) => r.active).length > 1,
+          onchange: (e) => { data.hasSizes = e.target.checked; },
+        }),
+        t.label({ htmlFor: "ps-has-sizes" }, () => tr("products.has_sizes")),
+      ),
+      t.div(
+        { className: "field" },
+        t.input({ id: "ps-active", type: "checkbox", className: "switch", checked: () => data.active, onchange: (e) => (data.active = e.target.checked) }),
+        t.label({ htmlFor: "ps-active" }, () => tr("products.active")),
+      ),
+      t.div({ className: "ps-variants" }, t.h6({}, () => tr("products.variants")), () => (data.hasSizes ? data.rows : data.rows.slice(0, 1)).filter((r) => r.active).map(rowView)),
+      () =>
+        data.hasSizes
+          ? t.button({ type: "button", className: "btn sm secondary", onclick: () => data.rows.push(emptyRow()) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.add_variant")))
+          : "",
+      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
+      t.div(
+        { className: "ps-actions" },
+        t.button({ type: "button", className: "btn transparent", onclick: closeForm }, () => (data.isNew ? tr("common.cancel") : tr("common.done"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+      ),
+    );
+  }
+
+  function priceText(p) {
+    const r = priceRange(p.variants.filter((v) => v.active));
+    if (!r) return "-";
+    return r.min === r.max ? formatMoney(r.min, data.currency) : formatMoney(r.min, "") + " - " + formatMoney(r.max, data.currency);
+  }
+
+  function listView() {
+    return t.div(
+      {},
+      t.div(
+        { className: "ps-toolbar" },
+        t.input({ type: "search", className: "ps-search", placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => { data.q = e.target.value; clearTimeout(data._t); data._t = setTimeout(load, 250); } }),
+        t.div(
+          { className: "field ps-inline" },
+          t.input({ id: "ps-inactive", type: "checkbox", className: "switch", checked: () => data.showInactive, onchange: (e) => { data.showInactive = e.target.checked; load(); } }),
+          t.label({ htmlFor: "ps-inactive" }, () => tr("products.show_inactive")),
+        ),
+      ),
+      () => (data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : ""),
+      () => (!data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("products.empty")) : ""),
+      t.div(
+        { className: "ps-table-wrap" },
+        () =>
+          data.items.length
+            ? t.table(
+                { className: "table ps-table" },
+                t.thead({}, t.tr({}, t.th({}, () => tr("products.code")), t.th({}, () => tr("products.name")), t.th({}, () => tr("products.variants")), t.th({}, () => tr("products.price")), t.th({}))),
+                t.tbody(
+                  {},
+                  data.items.map((p) =>
+                    t.tr(
+                      { rid: p.id, className: p.active ? "" : "faded" },
+                      t.td({ className: "txt-code" }, p.code),
+                      t.td({}, p.name, p.active ? "" : t.small({ className: "txt-hint" }, " (" + tr("products.inactive") + ")")),
+                      t.td({}, String(p.variants.filter((v) => v.active).length)),
+                      t.td({}, priceText(p)),
+                      t.td({}, can.editProducts ? t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("products.edit"), onclick: () => edit(p) }, t.i({ className: "ri-edit-line" })) : ""),
+                    ),
+                  ),
+                ),
+              )
+            : "",
+      ),
+    );
+  }
+
+  load();
+
+  return t.div(
+    { className: "page ps-page" },
+    t.div(
+      { className: "page-content" },
+      t.header(
+        { className: "page-header" },
+        t.h5({}, () => tr("nav.products")),
+        () => (can.editProducts && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.new"))) : ""),
+      ),
+      () => (data.mode === "form" && can.editProducts ? formView() : listView()),
+    ),
+  );
+}
