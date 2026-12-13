@@ -113,7 +113,7 @@ func changeStock(tx core.App, hubId, variantId string, delta int, mv Movement) e
 	}
 	if mv.Actor != nil {
 		m.Set("by_staff", mv.Actor.StaffId())
-		m.Set("by_superuser", mv.Actor.SuperuserId())
+		m.Set("by_superuser", mv.Actor.IsSuperuser)
 	}
 	return tx.Save(m)
 }

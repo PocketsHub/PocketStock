@@ -133,3 +133,36 @@ func TestAdjustment_AdminOnly(t *testing.T) {
 	assertEq(t, code, 400)
 	assertEq(t, errCode(t, body), ErrInsufficientStock)
 }
+
+func TestMovements_ActorFlags(t *testing.T) {
+	f := newFixture(t)
+	supers, err := f.App.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	su := core.NewRecord(supers)
+	su.SetEmail("root@example.com")
+	su.SetPassword("1234567890")
+	mustSave(t, f.App, su)
+
+	adj := func(as *core.Record) {
+		code, _ := f.do(t, http.MethodPost, "/api/stock/adjustments", as, map[string]any{
+			"hub": f.MainHub.Id, "variant": f.V1.Id, "change": 1, "reason": "count"})
+		assertEq(t, code, 200)
+	}
+	last := func() *core.Record {
+		recs, err := f.App.FindRecordsByFilter(ColMovements, "kind = 'adjustment'", "-created", 1, 0)
+		if err != nil || len(recs) != 1 {
+			t.Fatalf("movement lookup: %v", err)
+		}
+		return recs[0]
+	}
+	adj(su)
+	m := last()
+	assertEq(t, m.GetBool("by_superuser"), true)
+	assertEq(t, m.GetString("by_staff"), "")
+	adj(f.Admin)
+	m = last()
+	assertEq(t, m.GetBool("by_superuser"), false)
+	assertEq(t, m.GetString("by_staff"), f.Admin.Id)
+}
