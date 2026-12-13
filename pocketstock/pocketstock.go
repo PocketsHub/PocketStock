@@ -15,7 +15,8 @@ func Bind(app core.App) {
 	bindRoutes(app)
 }
 
-// Register binds the PocketStock hooks (CLI commands are added later).
+// Register binds the PocketStock hooks and adds the admin CLI command.
 func Register(app *pocketbase.PocketBase) {
 	Bind(app)
+	app.RootCmd.AddCommand(newAdminCmd(app))
 }

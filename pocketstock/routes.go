@@ -18,6 +18,7 @@ func bindRoutes(app core.App) {
 		g.POST("/adjustments", handleAdjustment)
 		g.POST("/sales", handleSale)
 		g.POST("/sales/{id}/cancel", handleSaleCancel)
+		g.GET("/reports/sales", handleSalesReport)
 		return se.Next()
 	})
 }
