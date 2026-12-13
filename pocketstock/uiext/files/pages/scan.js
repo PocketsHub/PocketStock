@@ -1,4 +1,4 @@
-import { pageHeader } from "../lib/ui.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 // Scan page: point the camera at a label (or type a code) and see the item, its price and its stock,
 // with a shortcut to print its label. Read-only.
 import { tr, errorText } from "../lib/i18n.js";
@@ -88,9 +88,7 @@ export function pageScan() {
     if (data.error) return t.div({ className: "alert danger ps-error", role: "alert" }, data.error);
     if (!data.code) return "";
     if (!data.found) {
-      return t.div({ className: "ps-card ps-empty-state" },
-        t.i({ className: "ri-error-warning-line", ariaHidden: true }),
-        t.p({}, () => tr("scan.not_found", { code: data.code })),
+      return emptyState("ri-error-warning-line", "scan.not_found", { code: data.code },
         t.a({ href: "#/stock/products", className: "btn transparent sm" }, () => tr("scan.search_products")));
     }
     const list = data.found.variant ? [data.found.variant] : data.found.variants;

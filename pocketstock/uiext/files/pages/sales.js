@@ -169,7 +169,7 @@ export function pageSales() {
           : "",
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       () => (!data.loading && !data.items.length ? emptyState("ri-file-list-3-line", "sales.empty") : ""),
-      t.div({ className: "ps-history ps-sales" }, () => data.items.map(row)),
+      () => (data.items.length ? t.div({ className: "ps-history ps-sales" }, () => data.items.map(row)) : ""),
       () =>
         data.pages > 1
           ? t.div({ className: "ps-actions" },

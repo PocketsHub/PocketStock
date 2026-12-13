@@ -194,7 +194,7 @@ export function pageSale() {
       t.div(
         { className: "ps-totals" },
         t.div({}, t.span({}, () => tr("sale.subtotal")), t.span({ className: "ps-num" }, () => money(totals().subtotal))),
-        t.div({}, t.span({}, () => tr("sale.discount_amount")), t.span({ className: "ps-num" }, () => "-" + money(totals().discount))),
+        t.div({}, t.span({}, () => tr("sale.discount_amount")), t.span({ className: "ps-num", dir: "ltr" }, () => "-" + money(totals().discount))),
         t.div({ className: "ps-total" }, t.strong({}, () => tr("sale.total")), t.strong({ className: "ps-num" }, () => money(totals().total))),
       ),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),

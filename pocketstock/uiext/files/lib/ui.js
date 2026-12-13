@@ -26,6 +26,6 @@ export function pageHeader(key, ...actions) {
 }
 
 // Friendly "nothing here yet" block
-export function emptyState(icon, textKey, params) {
-  return t.div({ className: "ps-empty" }, t.i({ className: icon, ariaHidden: true }), t.p({}, () => tr(textKey, params)));
+export function emptyState(icon, textKey, params, ...extra) {
+  return t.div({ className: "ps-empty" }, t.i({ className: icon, ariaHidden: true }), t.p({}, () => tr(textKey, params)), ...extra);
 }

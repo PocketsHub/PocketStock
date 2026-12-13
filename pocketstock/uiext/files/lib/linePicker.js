@@ -68,7 +68,7 @@ export function variantSearch({ onPick, placeholder, scanContinuous = false }) {
       { className: "ps-search-row" },
       t.i({ className: "ri-search-line ps-search-icon", ariaHidden: true }),
       t.input({
-        type: "search", autocomplete: "off",
+        type: "search", autocomplete: "off", "aria-label": () => tr("picker.search"),
         placeholder: placeholder || (() => tr("picker.search")),
         value: () => s.q,
         oninput: (e) => { s.q = e.target.value; clearTimeout(timer); timer = setTimeout(run, 250); },
@@ -133,13 +133,13 @@ export function linePicker({ hubId, onChange, withPrice = false, capToAvailable 
         { className: "ps-line-main" },
         t.span({ className: "ps-code txt-code" }, first.code),
         t.span({ className: "ps-line-label" }, first.label),
-        t.small({ className: "txt-hint" }, () => tr("picker.available", { n: available(d.stock, id) })),
+        t.small({ className: () => (bad() ? "txt-danger" : "txt-hint") }, () => tr("picker.available", { n: available(d.stock, id) })),
       ),
       t.div(
         { className: "ps-stepper" },
         t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("picker.less"), "aria-label": () => tr("picker.less"), disabled: () => !(row().quantity > 1), onclick: () => step(-1) }, t.i({ className: "ri-subtract-line", ariaHidden: true })),
         t.input({
-          type: "text", inputMode: "numeric", className: () => "ps-qty" + (bad() ? " invalid" : ""), "aria-label": () => tr("picker.qty"),
+          type: "text", inputMode: "numeric", className: () => "ps-qty" + (bad() ? " invalid" : ""), "aria-label": () => tr("picker.qty"), "aria-invalid": () => (bad() ? "true" : "false"),
           value: () => row().text,
           oninput: (e) => setQty(id, e.target.value),
         }),

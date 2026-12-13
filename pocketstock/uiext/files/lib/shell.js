@@ -105,7 +105,7 @@ function tabbar(toggleLang) {
   return t.nav(
     { className: "ps-tabbar", hidden: () => !signedIn(), "aria-label": () => tr("nav.menu") },
     () => tabItems(can).map((i) => navLink(i, { className: "ps-tab" + (i.primary ? " ps-tab-primary" : "") })),
-    t.button({ type: "button", className: () => "ps-tab" + (inTabs() ? "" : " active"), onclick: () => openMore(toggleLang) },
+    t.button({ type: "button", className: () => "ps-tab" + (inTabs() ? "" : " active"), "aria-haspopup": "dialog", onclick: () => openMore(toggleLang) },
       t.i({ className: "ri-menu-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("nav.more"))),
   );
 }

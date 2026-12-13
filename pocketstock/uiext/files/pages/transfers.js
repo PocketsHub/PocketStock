@@ -1,4 +1,4 @@
-import { tr, errorText } from "../lib/i18n.js";
+import { tr, errorText, getLang } from "../lib/i18n.js";
 import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
@@ -94,7 +94,7 @@ export function pageTransfers() {
         data.history.map((r) =>
           t.div(
             { rid: r.id, className: "ps-hist-item" },
-            t.div({ className: "ps-hist-head" }, t.strong({}, hubName(r.from_hub) + " → " + hubName(r.to_hub)), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
+            t.div({ className: "ps-hist-head" }, t.strong({}, hubName(r.from_hub) + (getLang() === "ar" ? " ← " : " → ") + hubName(r.to_hub)), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
             r.note ? t.div({ className: "txt-hint" }, r.note) : "",
             t.ul({ className: "ps-hist-lines" }, (data.items[r.id] || []).map((s) => t.li({}, s))),
           ),

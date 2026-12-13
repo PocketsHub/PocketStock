@@ -170,7 +170,7 @@ export function openScanner({ onCode, continuous = false, title } = {}) {
         () => (s.status === "starting" ? t.div({ className: "ps-scan-overlay" }, t.span({ className: "loader" }), t.span({}, () => tr("scan.starting"))) : ""),
         () => (s.status === "error" ? t.div({ className: "ps-scan-overlay" }, t.i({ className: "ri-camera-off-line", ariaHidden: true }), t.span({}, s.error)) : ""),
         () => (s.hasTorch
-          ? t.button({ type: "button", className: () => "btn circle ps-scan-torch" + (s.torch ? " active" : ""), title: () => tr("scan.torch"), onclick: toggleTorch }, t.i({ className: "ri-flashlight-line", ariaHidden: true }))
+          ? t.button({ type: "button", className: () => "btn circle ps-scan-torch" + (s.torch ? " active" : ""), title: () => tr("scan.torch"), "aria-label": () => tr("scan.torch"), "aria-pressed": () => String(!!s.torch), onclick: toggleTorch }, t.i({ className: "ri-flashlight-line", ariaHidden: true }))
           : ""),
       ),
       t.p({ className: "ps-scan-hint" }, () => (continuous ? tr("scan.hint_continuous") : tr("scan.hint"))),
