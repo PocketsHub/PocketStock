@@ -19,9 +19,9 @@ export function dataTable(cols, rows) {
   return t.div(
     { className: "ps-table-wrap" },
     t.table(
-      { className: "table ps-table" },
+      { className: "table ps-table ps-cards" },
       t.thead({}, t.tr({}, cols.map((c) => t.th({ className: c.num ? "ps-num" : "" }, c.head)))),
-      t.tbody({}, rows.map((r) => t.tr({}, cols.map((c) => t.td({ className: c.num ? "ps-num" : "" }, String(c.cell(r)))))))
+      t.tbody({}, rows.map((r) => t.tr({}, cols.map((c, i) => t.td({ className: (c.num ? "ps-num" : "") + (i === 0 ? " ps-cell-title" : ""), "html-data-label": c.head }, String(c.cell(r)))))))
     )
   );
 }

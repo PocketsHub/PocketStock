@@ -1,4 +1,6 @@
 import { tr, errorText, getLang } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
+import { innerScreen } from "../lib/sheet.js";
 import { can, loadHub } from "../lib/nav.js";
 import { field, loadHubs } from "../lib/historyView.js";
 import { validateStaff } from "../lib/adminlogic.js";
@@ -23,7 +25,12 @@ export function pageStaff() {
     data.loading = false;
   }
 
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+
+  // each opened form gets a number, so a save that answers late only touches the form it came from
+  let formSeq = 0;
   function openForm(s) {
+    formSeq++;
     data.error = "";
     data.saving = false;
     if (!s) Object.assign(data, blank, { mode: "form", language: getLang(), roles: [] }); // no role pre-ticked
@@ -53,6 +60,8 @@ export function pageStaff() {
     const pw = data.isNew || data.resetPassword;
     if (pw) Object.assign(body, { password: data.password, passwordConfirm: data.passwordConfirm });
     data.saving = true;
+    const seq = formSeq;
+    const here = () => screen.alive() && seq === formSeq && data.mode === "form";
     try {
       const col = app.pb.collection("staff");
       const self = !data.isNew && app.pb.authStore.record?.id === data.id;
@@ -67,12 +76,13 @@ export function pageStaff() {
         app.store.superuser = fresh; // so the nav follows the new roles/hub
         loadHub();
       }
-      data.mode = "list";
+      if (here()) data.mode = "list";
       load();
     } catch (err) {
-      data.error = errorText(err);
+      if (here()) data.error = errorText(err);
+      else app.toasts.error(errorText(err));
     }
-    data.saving = false;
+    if (seq === formSeq) data.saving = false;
   }
 
   // Staff with recorded history cannot be deleted (the server answers staff_in_use): they are deactivated.
@@ -86,10 +96,11 @@ export function pageStaff() {
         try {
           await app.pb.collection("staff").delete(id);
           app.toasts.success(tr("staff.deleted"));
-          data.mode = "list";
+          if (data.mode === "form" && data.id === id) data.mode = "list";
           load();
         } catch (err) {
-          data.error = errorText(err);
+          if (data.mode === "form" && data.id === id) data.error = errorText(err);
+          else app.toasts.error(errorText(err));
         }
       },
       null,
@@ -174,7 +185,7 @@ export function pageStaff() {
         { className: "ps-actions" },
         () => (data.isNew || isSelf() ? "" : t.button({ type: "button", className: "btn transparent danger", disabled: () => data.saving, onclick: askDelete }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("staff.delete")))),
         t.button({ type: "button", className: "btn transparent", onclick: () => { data.mode = "list"; } }, () => tr("common.cancel")),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
@@ -189,9 +200,9 @@ export function pageStaff() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header(
-        { className: "page-header" },
-        t.h5({}, () => tr("nav.staff")),
+      pageHeader(
+        "nav.staff",
+        { back: () => (data.mode === "form" ? () => { data.mode = "list"; } : null) },
         () => (can.manageAdmin && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("staff.new"))) : ""),
       ),
       body(),

@@ -1,0 +1,67 @@
+// Line picker in a simulated browser (jsdom + the dashboard's shablon build). Skipped when jsdom
+// isn't installed: `npm i --no-save jsdom` (or set NODE_PATH to a folder that has it) to run it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+let JSDOM = null;
+try { ({ JSDOM } = await import("jsdom")); } catch (_) { /* skipped below */ }
+
+const root = new URL("../../../", import.meta.url).pathname;
+const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+
+test("scanning an item twice keeps its +/-, typed quantity and remove working", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(root + "ui/public/libs/shablon/shablon.iife.js", "utf8"));
+  for (const k of ["t", "store", "watch"]) globalThis[k] = w[k];
+  for (const k of ["document", "HTMLElement", "Node", "MutationObserver", "Event", "navigator", "localStorage"]) {
+    Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true });
+  }
+  const V = { id: "v1", code: "TSH000101", size: "M", color: "Red", price: 1000, active: true, expand: { product: { name: "Tee", code: "TSH" } } };
+  globalThis.app = {
+    store: {}, toasts: { error() {}, success() {} },
+    pb: { collection: (name) => ({
+      getFullList: async () => (name === "stock" ? [{ variant: "v1", quantity: 9 }] : []),
+      getList: async () => ({ items: [V] }),
+    }) },
+  };
+  const { linePicker } = await import("../files/lib/linePicker.js");
+  let last = null;
+  const el = linePicker({ hubId: "h1", onChange: (l) => (last = l), withPrice: true, capToAvailable: true });
+  w.document.body.appendChild(el);
+  async function pick() {
+    const input = el.querySelector(".ps-search-row input");
+    input.value = "TSH";
+    input.dispatchEvent(new w.Event("input"));
+    await tick(400);
+    el.querySelector(".ps-result").click();
+    await tick();
+  }
+  const qty = () => el.querySelector(".ps-qty").value;
+  await tick();
+  await pick();
+  await pick(); // the same item again
+  assert.equal(el.querySelectorAll(".ps-line").length, 1);
+  assert.equal(qty(), "2");
+  assert.deepEqual(last, [{ variant: "v1", quantity: 2 }]);
+  const [minus, plus] = el.querySelectorAll(".ps-stepper button");
+  plus.click();
+  await tick();
+  assert.equal(qty(), "3");
+  assert.deepEqual(last, [{ variant: "v1", quantity: 3 }]);
+  minus.click();
+  minus.click();
+  await tick();
+  assert.equal(qty(), "1");
+  const box = el.querySelector(".ps-qty");
+  box.value = "5";
+  box.dispatchEvent(new w.Event("input"));
+  await tick();
+  assert.deepEqual(last, [{ variant: "v1", quantity: 5 }]);
+  el.querySelector(".ps-line > .btn.danger").click();
+  await tick();
+  assert.equal(el.querySelectorAll(".ps-line").length, 0);
+  assert.deepEqual(last, []);
+  dom.window.close();
+});

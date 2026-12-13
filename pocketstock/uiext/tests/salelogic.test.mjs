@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  validPhone, receiptProblem, discountValue, MAX_RECEIPT_BYTES,
+  validPhone, optionalPhone, receiptProblem, discountValue, MAX_RECEIPT_BYTES,
   needsDownscale, scaledSize, jpegName, DOWNSCALE_OVER_BYTES, DOWNSCALE_MAX_EDGE,
 } from "../files/lib/salelogic.js";
 import { parseMoney } from "../files/lib/money.js";
@@ -9,6 +9,10 @@ import { parseMoney } from "../files/lib/money.js";
 test("phone", () => {
   for (const ok of ["0612345678", "+212 600 000 000", "123456"]) assert.equal(validPhone(ok), true);
   for (const bad of ["", "  ", "06-12", "abc", "06.12", "123", "1+2", "++5", "+12345", "1".repeat(21)]) assert.equal(validPhone(bad), false);
+});
+test("optional phone", () => {
+  for (const ok of ["", "  ", "0612345678", "+212 600 000 000"]) assert.equal(optionalPhone(ok), true);
+  for (const bad of ["abc", "06-12", "123"]) assert.equal(optionalPhone(bad), false);
 });
 test("receipt", () => {
   assert.equal(receiptProblem(null), null);

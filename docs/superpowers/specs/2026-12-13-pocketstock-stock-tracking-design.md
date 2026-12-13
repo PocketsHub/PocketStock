@@ -16,7 +16,7 @@ inside the existing PocketBase dashboard (`/_/`), customized, in Arabic or Engli
 - Track stock **per variant, per hub**, always matching a full movement history.
 - Product/variant **codes**: account-wide optional prefix + incremental number, no separator.
 - **Roles**: admin, stock keeper, seller — staff assigned to one hub.
-- **Sales** with client name, phone, receipt photo, prices and a capped discount.
+- **Sales** with prices and a capped discount, and an optional client name, phone and receipt photo.
 - **Instant transfers** between any two hubs.
 - The built-in dashboard, customized (option **B**, chosen by the user), used by staff
   and admins, in **Arabic (RTL) and English**, usable on phones.
@@ -28,7 +28,7 @@ inside the existing PocketBase dashboard (`/_/`), customized, in Arabic or Engli
 - Two-step (send → receive) transfers.
 - Suppliers, purchase orders, cost price / profit.
 - A customer database (client name/phone live on the sale only).
-- Barcode printing/scanning, offline mode, low-stock alerts.
+- Offline mode, low-stock alerts. (Barcode scanning and label printing were added later, in the UI only.)
 - Translating PocketBase's technical pages (collections, logs, settings, SQL) — they stay English.
 
 ## 4. Anti-goals (failure even if it "works")
@@ -128,8 +128,8 @@ and lines (`variant`, `quantity` > 0).
 `note`, who, created) and lines (`variant`, `quantity` > 0).
 
 **`sales`** + **`sale_items`**
-- Header: `hub`, `seller` (who), `client_name` (required), `client_phone` (required,
-  digits/`+`/spaces), `receipt` (image, required, max 5 MB), `subtotal`,
+- Header: `hub`, `seller` (who), `client_name` (optional), `client_phone` (optional,
+  digits/`+`/spaces when given), `receipt` (image, optional, max 5 MB), `subtotal`,
   `discount_type` `none|amount|percent`, `discount_value`, `discount_amount`, `total`,
   `status` `completed|cancelled`, `cancel_reason`, `cancelled_by`, `cancelled_at`.
 - Lines: `variant`, `quantity` > 0, `unit_price` (**copied from the variant at sale

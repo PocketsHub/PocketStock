@@ -74,16 +74,11 @@ func handleSale(e *core.RequestEvent) error {
 		}
 		hubId = actor.HubId()
 	}
+	// the client's name, phone and the receipt photo are optional; a phone, when given, must be valid
 	files, _ := e.FindUploadedFiles("receipt")
-	if len(files) == 0 {
-		return stockErr(http.StatusBadRequest, ErrReceiptRequired, nil)
-	}
 	body.ClientName = strings.TrimSpace(body.ClientName)
 	body.ClientPhone = strings.TrimSpace(body.ClientPhone)
-	if body.ClientName == "" {
-		return stockErr(http.StatusBadRequest, ErrInvalidInput, map[string]any{"field": "client_name"})
-	}
-	if !phoneRe.MatchString(body.ClientPhone) {
+	if body.ClientPhone != "" && !phoneRe.MatchString(body.ClientPhone) {
 		return stockErr(http.StatusBadRequest, ErrInvalidInput, map[string]any{"field": "client_phone"})
 	}
 	if body.DiscountType == "" {
@@ -126,7 +121,9 @@ func handleSale(e *core.RequestEvent) error {
 		header.Set("by_superuser", actor.IsSuperuser)
 		header.Set("client_name", body.ClientName)
 		header.Set("client_phone", body.ClientPhone)
-		header.Set("receipt", files[0])
+		if len(files) > 0 {
+			header.Set("receipt", files[0])
+		}
 		header.Set("subtotal", subtotal)
 		header.Set("discount_type", body.DiscountType)
 		header.Set("discount_value", body.DiscountValue)

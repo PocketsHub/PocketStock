@@ -4,9 +4,17 @@
 const base = (p) => app.pb.buildURL("/_/extensions/pocketstock/" + p);
 const S = store({ ready: false }); // flips once the lib modules are loaded (makes labels/visibility reactive)
 let i18n, nav, home, products, pageMods;
+
+// keep the browser's install prompt for our own "Install app" entry (it can fire before lib/pwa.js loads)
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  window.__psInstallPrompt = e;
+});
+
 const loaded = (async () => {
   i18n = await import(base("lib/i18n.js"));
   nav = await import(base("lib/nav.js"));
+  (await import(base("lib/pwa.js"))).setupPwa(base);
   home = await import(base("pages/home.js"));
   products = await import(base("pages/products.js"));
   pageMods = {
@@ -20,6 +28,8 @@ const loaded = (async () => {
     "#/stock/staff": (await import(base("pages/staff.js"))).pageStaff,
     "#/stock/settings": (await import(base("pages/settings.js"))).pageSettings,
     "#/stock/reports": (await import(base("pages/reports.js"))).pageReports,
+    "#/stock/scan": (await import(base("pages/scan.js"))).pageScan,
+    "#/stock/labels": (await import(base("pages/labels.js"))).pageLabels,
   };
 
   // language: staff.language, else localStorage, else en
@@ -36,13 +46,16 @@ const loaded = (async () => {
     nav.loadHub();
   });
   S.ready = true;
+  (await import(base("lib/shell.js"))).mountShell({ toggleLang });
 })();
 
 const tr = (key) => (S.ready ? i18n.tr(key) : "");
 const can = (name) => () => S.ready && nav.can[name];
 
-// styles
-document.head.appendChild(t.link({ rel: "stylesheet", href: base("style.css") }));
+// styles + branding (logo, favicon)
+document.head.appendChild(t.link({ rel: "stylesheet", href: base("style.css"), onload: () => document.dispatchEvent(new Event("ps:styles")) }));
+app.store.headerLogo = base("icons/logo-white.svg");
+app.store.favicon = base("icons/favicon-64.png");
 
 // login + routing hooks
 app.store.loginCollections = ["staff", "_superusers"];
@@ -51,16 +64,18 @@ app.routes.fallbackPath = app.routes.homePath = "#/stock";
 // [href, nav key, icon, visible]
 const pages = [
   ["#/stock/levels", "nav.stock", "ri-stack-line", () => true],
-  ["#/stock/products", "nav.products", "ri-t-shirt-line", () => true],
-  ["#/stock/in", "nav.stockin", "ri-download-2-line", can("stockIn")],
-  ["#/stock/transfers", "nav.transfers", "ri-arrow-left-right-line", can("transfer")],
-  ["#/stock/sale", "nav.sale", "ri-shopping-cart-2-line", can("sell")],
-  ["#/stock/sales", "nav.sales", "ri-receipt-line", () => S.ready && (nav.can.sell || nav.can.cancelSale)],
-  ["#/stock/adjustments", "nav.adjustments", "ri-equalizer-line", can("adjust")],
+  ["#/stock/products", "nav.products", "ri-price-tag-3-line", () => true],
+  ["#/stock/in", "nav.stockin", "ri-inbox-archive-line", can("stockIn")],
+  ["#/stock/transfers", "nav.transfers", "ri-truck-line", can("transfer")],
+  ["#/stock/sale", "nav.sale", "ri-shopping-bag-3-line", can("sell")],
+  ["#/stock/sales", "nav.sales", "ri-file-list-3-line", () => S.ready && (nav.can.sell || nav.can.cancelSale)],
+  ["#/stock/adjustments", "nav.adjustments", "ri-scales-3-line", can("adjust")],
   ["#/stock/hubs", "nav.hubs", "ri-store-2-line", can("manageAdmin")],
   ["#/stock/staff", "nav.staff", "ri-team-line", can("manageAdmin")],
   ["#/stock/settings", "nav.settings", "ri-settings-3-line", can("manageAdmin")],
-  ["#/stock/reports", "nav.reports", "ri-bar-chart-box-line", can("reports")],
+  ["#/stock/reports", "nav.reports", "ri-line-chart-line", can("reports")],
+  ["#/stock/scan", "nav.scan", "ri-qr-scan-2-line", () => true],
+  ["#/stock/labels", "nav.labels", "ri-barcode-box-line", () => true],
 ];
 
 // routes (pages from later tasks replace the placeholders)

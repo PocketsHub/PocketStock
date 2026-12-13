@@ -1,10 +1,11 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { postMultipart } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { loadHubs, field } from "../lib/historyView.js";
+import { loadHubs, field, optionalField } from "../lib/historyView.js";
 import { computeTotals, formatMoney, parseMoney } from "../lib/money.js";
-import { validPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
+import { optionalPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
 import { prepareReceipt } from "../lib/receiptImage.js";
 
 export function pageSale() {
@@ -39,8 +40,8 @@ export function pageSale() {
     if (!e) return "";
     return e === "discount_too_high" ? tr("err.discount_too_high", { max_percent: data.maxPct }) : tr("err.invalid_input");
   };
-  const phoneOk = () => validPhone(data.phone);
-  const canSave = () => !data.saving && !data.fileBusy && data.lines.length > 0 && !!data.hub && data.name.trim() !== "" && phoneOk() && !!data.file && !totals().error;
+  const phoneOk = () => optionalPhone(data.phone);
+  const canSave = () => !data.saving && !data.fileBusy && data.lines.length > 0 && !!data.hub && phoneOk() && !totals().error;
 
   function clearPreview() {
     if (data.preview) URL.revokeObjectURL(data.preview);
@@ -139,26 +140,44 @@ export function pageSale() {
     });
 
   // no `capture`: phones offer the camera or the gallery (e.g. a payment screenshot)
-  fileInput = t.input({ type: "file", accept: RECEIPT_TYPES.join(","), onchange: onFile });
+  fileInput = t.input({ type: "file", className: "ps-file-hidden", accept: RECEIPT_TYPES.join(","), onchange: onFile });
+  function removePhoto() {
+    fileSeq++;
+    data.fileBusy = false;
+    data.file = null;
+    data.fileError = "";
+    clearPreview();
+    if (fileInput) fileInput.value = "";
+  }
+  const section = (icon, key) => t.div({ className: "ps-section-title" }, t.i({ className: icon, ariaHidden: true }), t.span({}, () => tr(key)));
 
   function form() {
     return t.form(
       { className: "ps-form", onsubmit: (e) => { e.preventDefault(); submit(); } },
       hubField,
+      section("ri-shopping-basket-2-line", "sale.section_items"),
       picker,
-      field("sale.client_name", t.input({ type: "text", autocomplete: "off", value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
-      field(
+      section("ri-user-3-line", "sale.section_client"),
+      t.div({ className: "ps-row2" },
+      optionalField("sale.client_name", t.input({ type: "text", autocomplete: "off", value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
+      optionalField(
         "sale.client_phone",
         t.input({ type: "tel", autocomplete: "off", className: () => (data.phone && !phoneOk() ? "invalid" : ""), value: () => data.phone, oninput: (e) => (data.phone = e.target.value) }),
         () => (data.phone && !phoneOk() ? t.small({ className: "txt-danger" }, tr("sale.err_phone")) : ""),
-      ),
-      field(
+      )),
+      optionalField(
         "sale.receipt",
         fileInput,
-        () => (data.fileBusy ? t.small({ className: "txt-hint" }, () => tr("sale.receipt_processing")) : ""),
+        () => (data.preview
+          ? t.div({ className: "ps-photo" },
+              t.img({ className: "ps-receipt-preview", src: data.preview, alt: () => tr("sale.receipt") }),
+              t.button({ type: "button", className: "btn sm transparent danger", onclick: removePhoto }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("sale.remove_photo"))))
+          : t.button({ type: "button", className: () => "ps-photo-pick" + (data.fileBusy ? " is-busy" : ""), disabled: () => data.fileBusy, onclick: () => fileInput.click() },
+              t.i({ className: () => (data.fileBusy ? "ri-loader-4-line" : "ri-camera-line"), ariaHidden: true }),
+              t.span({}, () => tr(data.fileBusy ? "sale.receipt_processing" : "sale.add_photo")))),
         () => (data.fileError ? t.small({ className: "txt-danger", role: "alert" }, data.fileError) : ""),
-        () => (data.preview ? t.img({ className: "ps-receipt-preview", src: data.preview, alt: "" }) : ""),
       ),
+      section("ri-wallet-3-line", "sale.section_payment"),
       field(
         "sale.discount",
         t.div(
@@ -175,14 +194,14 @@ export function pageSale() {
       t.div(
         { className: "ps-totals" },
         t.div({}, t.span({}, () => tr("sale.subtotal")), t.span({ className: "ps-num" }, () => money(totals().subtotal))),
-        t.div({}, t.span({}, () => tr("sale.discount_amount")), t.span({ className: "ps-num" }, () => "-" + money(totals().discount))),
+        t.div({}, t.span({}, () => tr("sale.discount_amount")), t.span({ className: "ps-num", dir: "ltr" }, () => "-" + money(totals().discount))),
         t.div({ className: "ps-total" }, t.strong({}, () => tr("sale.total")), t.strong({ className: "ps-num" }, () => money(totals().total))),
       ),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       () => (data.last ? t.p({ className: "txt-hint" }, data.last) : ""),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => !canSave() }, t.span({ className: "txt" }, () => tr("sale.submit"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => !canSave() }, t.i({ className: "ri-check-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("sale.submit") + (data.lines.length && !totals().error ? " · " + money(totals().total) : ""))),
       ),
     );
   }
@@ -192,7 +211,7 @@ export function pageSale() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.sale"))),
+      pageHeader("nav.sale"),
       () => (can.sell ? form() : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );

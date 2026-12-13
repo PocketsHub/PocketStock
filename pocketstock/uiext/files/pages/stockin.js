@@ -1,8 +1,9 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { fetchItems, formatDate, actorName, field, loadHubs } from "../lib/historyView.js";
+import { fetchItems, formatDate, actorName, optionalField, loadHubs } from "../lib/historyView.js";
 
 export function pageStockIn() {
   app.store.title = tr("app.name");
@@ -54,11 +55,11 @@ export function pageStockIn() {
       { className: "ps-form", onsubmit: (e) => { e.preventDefault(); submit(); } },
       () => (data.hubName ? t.p({ className: "txt-hint" }, () => tr("stockin.into", { hub: data.hubName })) : ""),
       picker,
-      field("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
+      optionalField("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length }, t.span({ className: "txt" }, () => tr("stockin.submit"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length }, t.i({ className: "ri-inbox-archive-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("stockin.submit"))),
       ),
     );
   }
@@ -67,7 +68,7 @@ export function pageStockIn() {
     return t.div(
       { className: "ps-history" },
       t.h6({}, () => tr("common.history")),
-      () => (data.history.length ? "" : t.p({ className: "txt-hint" }, () => tr("common.no_history"))),
+      () => (data.history.length ? "" : emptyState("ri-history-line", "common.no_history")),
       () =>
         data.history.map((r) =>
           t.div(
@@ -85,7 +86,7 @@ export function pageStockIn() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.stockin"))),
+      pageHeader("nav.stockin"),
       () => (can.stockIn ? t.div({}, form(), historyView()) : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );

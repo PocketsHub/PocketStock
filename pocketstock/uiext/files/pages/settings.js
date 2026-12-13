@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { can } from "../lib/nav.js";
 import { field } from "../lib/historyView.js";
 import { normalizePrefix, previewCode, parseIntIn, PRODUCT_DIGITS, VARIANT_DIGITS } from "../lib/adminlogic.js";
@@ -82,7 +83,7 @@ export function pageSettings() {
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
@@ -95,6 +96,6 @@ export function pageSettings() {
 
   return t.div(
     { className: "page ps-page" },
-    t.div({ className: "page-content" }, t.header({ className: "page-header" }, t.h5({}, () => tr("nav.settings"))), body()),
+    t.div({ className: "page-content" }, pageHeader("nav.settings"), body()),
   );
 }

@@ -1,4 +1,6 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
+import { innerScreen } from "../lib/sheet.js";
 import { can } from "../lib/nav.js";
 import { field } from "../lib/historyView.js";
 
@@ -16,7 +18,12 @@ export function pageHubs() {
     data.loading = false;
   }
 
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+
+  // each opened form gets a number, so a save that answers late only touches the form it came from
+  let formSeq = 0;
   function openForm(h) {
+    formSeq++;
     data.error = "";
     data.saving = false;
     if (!h) Object.assign(data, { mode: "form", id: "", isNew: true, type: "secondary", name: "", active: true });
@@ -32,17 +39,20 @@ export function pageHubs() {
       return;
     }
     data.saving = true;
+    const seq = formSeq;
+    const here = () => screen.alive() && seq === formSeq && data.mode === "form";
     try {
       // type is never sent: new hubs are secondary (the server default for new hubs from the UI), existing ones keep theirs
       if (data.isNew) await app.pb.collection("hubs").create({ name, type: "secondary", active: data.active });
       else await app.pb.collection("hubs").update(data.id, { name, active: data.active });
       app.toasts.success(tr("hubs.saved"));
-      data.mode = "list";
+      if (here()) data.mode = "list";
       load();
     } catch (err) {
-      data.error = errorText(err);
+      if (here()) data.error = errorText(err);
+      else app.toasts.error(errorText(err));
     }
-    data.saving = false;
+    if (seq === formSeq) data.saving = false;
   }
 
   async function toggleActive(h) {
@@ -102,7 +112,7 @@ export function pageHubs() {
       t.div(
         { className: "ps-actions" },
         t.button({ type: "button", className: "btn transparent", onclick: () => { data.mode = "list"; } }, () => tr("common.cancel")),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
@@ -117,9 +127,9 @@ export function pageHubs() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header(
-        { className: "page-header" },
-        t.h5({}, () => tr("nav.hubs")),
+      pageHeader(
+        "nav.hubs",
+        { back: () => (data.mode === "form" ? () => { data.mode = "list"; } : null) },
         () => (can.manageAdmin && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("hubs.new"))) : ""),
       ),
       body(),

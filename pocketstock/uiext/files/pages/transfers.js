@@ -1,8 +1,9 @@
-import { tr, errorText } from "../lib/i18n.js";
+import { tr, errorText, getLang } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { fetchItems, formatDate, actorName, field, loadHubs } from "../lib/historyView.js";
+import { fetchItems, formatDate, actorName, field, optionalField, loadHubs } from "../lib/historyView.js";
 
 export function pageTransfers() {
   app.store.title = tr("app.name");
@@ -75,11 +76,11 @@ export function pageTransfers() {
       select("transfers.from", () => data.from, fromOptions, setFrom, () => !isAdmin()),
       select("transfers.to", () => data.to, toOptions, (id) => (data.to = id)),
       picker,
-      field("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
+      optionalField("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length || !data.from || !data.to }, t.span({ className: "txt" }, () => tr("transfers.submit"))),
+        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length || !data.from || !data.to }, t.i({ className: "ri-truck-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("transfers.submit"))),
       ),
     );
   }
@@ -88,12 +89,12 @@ export function pageTransfers() {
     return t.div(
       { className: "ps-history" },
       t.h6({}, () => tr("common.history")),
-      () => (data.history.length ? "" : t.p({ className: "txt-hint" }, () => tr("common.no_history"))),
+      () => (data.history.length ? "" : emptyState("ri-history-line", "common.no_history")),
       () =>
         data.history.map((r) =>
           t.div(
             { rid: r.id, className: "ps-hist-item" },
-            t.div({ className: "ps-hist-head" }, t.strong({}, hubName(r.from_hub) + " → " + hubName(r.to_hub)), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
+            t.div({ className: "ps-hist-head" }, t.strong({}, t.bdi({}, hubName(r.from_hub)), getLang() === "ar" ? " ← " : " → ", t.bdi({}, hubName(r.to_hub))), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
             r.note ? t.div({ className: "txt-hint" }, r.note) : "",
             t.ul({ className: "ps-hist-lines" }, (data.items[r.id] || []).map((s) => t.li({}, s))),
           ),
@@ -106,7 +107,7 @@ export function pageTransfers() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.transfers"))),
+      pageHeader("nav.transfers"),
       () => (can.transfer ? t.div({}, form(), historyView()) : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );

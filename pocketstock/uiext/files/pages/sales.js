@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader, emptyState } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can } from "../lib/nav.js";
 import { formatDate } from "../lib/historyView.js";
@@ -96,7 +97,7 @@ export function pageSales() {
     const discountText = dt === "none" ? tr("sale.discount_none") : dt === "percent" ? s.discount_value + "%" : money(s.discount_value);
     return t.div(
       { className: "ps-sale-detail" },
-      t.div({ className: "txt-hint" }, () => `${s.client_name} · ${s.client_phone}`),
+      () => (s.client_name || s.client_phone ? t.div({ className: "txt-hint" }, [s.client_name, s.client_phone].filter(Boolean).join(" · ")) : ""),
       !items ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : t.ul({ className: "ps-hist-lines" }, items.map((it) => {
         const v = it.expand?.variant;
         return t.li({}, `${v ? v.code + " " + variantLabel(v) : it.variant} × ${it.quantity} @ ${money(it.unit_price)} = ${money(it.line_total)}`);
@@ -137,7 +138,7 @@ export function pageSales() {
       { rid: s.id, className: "ps-hist-item" },
       t.button(
         { type: "button", className: "ps-sale-head", "aria-expanded": () => String(data.openId === s.id), onclick: () => toggle(s.id) },
-        t.span({ className: "ps-sale-main" }, t.strong({}, s.client_name), " ", () => status(cur(s))),
+        t.span({ className: "ps-sale-main" }, t.strong({}, () => s.client_name || tr("sales.no_client")), " ", () => status(cur(s))),
         t.span({ className: "ps-num ps-sale-total" }, money(s.total)),
         t.small({ className: "txt-hint ps-sale-meta" }, () => `${formatDate(s.created)} · ${hubName(s.hub)} · ${seller(s)}`),
       ),
@@ -151,7 +152,7 @@ export function pageSales() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.sales"))),
+      pageHeader("nav.sales"),
       () => (allowed() ? list() : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
     ),
   );
@@ -167,8 +168,8 @@ export function pageSales() {
                 () => data.hubs.map((h) => t.option({ value: h.id, selected: () => data.hub === h.id }, h.name))))
           : "",
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
-      () => (!data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("sales.empty")) : ""),
-      t.div({ className: "ps-history ps-sales" }, () => data.items.map(row)),
+      () => (!data.loading && !data.items.length ? emptyState("ri-file-list-3-line", "sales.empty") : ""),
+      () => (data.items.length ? t.div({ className: "ps-history ps-sales" }, () => data.items.map(row)) : ""),
       () =>
         data.pages > 1
           ? t.div({ className: "ps-actions" },

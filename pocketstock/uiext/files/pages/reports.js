@@ -1,4 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
+import { pageHeader } from "../lib/ui.js";
 import { can } from "../lib/nav.js";
 import { formatMoney } from "../lib/money.js";
 import { todayUTC, rangeError, reportQuery, normalizeReport } from "../lib/reportlogic.js";
@@ -60,7 +61,7 @@ export function pageReports() {
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.reports"))),
+      pageHeader("nav.reports"),
       t.form(
         { className: "ps-toolbar ps-filters", onsubmit: (e) => { e.preventDefault(); run(); } },
         t.label({ className: "ps-field" }, t.span({}, () => tr("reports.from")), t.input({ type: "date", value: () => data.from, oninput: (e) => (data.from = e.target.value) })),
@@ -69,7 +70,7 @@ export function pageReports() {
           t.select({ className: "ps-hubfilter", onchange: (e) => (data.hub = e.target.value) },
             t.option({ value: "" }, () => tr("stock.all_hubs")),
             () => data.hubs.map((h) => t.option({ value: h.id, selected: () => data.hub === h.id }, h.name)))),
-        t.button({ type: "submit", className: () => "btn" + (data.loading ? " loading" : ""), disabled: () => data.loading }, () => tr("reports.run")),
+        t.button({ type: "submit", className: () => "btn" + (data.loading ? " loading" : ""), disabled: () => data.loading }, t.i({ className: "ri-play-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("reports.run"))),
       ),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       () => (data.used ? t.p({ className: "txt-hint" }, () => tr("reports.range", data.used) + " · " + tr("reports.note")) : ""),
