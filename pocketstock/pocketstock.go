@@ -10,6 +10,7 @@ import (
 
 // Bind registers the PocketStock hooks on the app. Later tasks add their binds here.
 func Bind(app core.App) {
+	bindCodeHooks(app)
 }
 
 // Register binds the PocketStock hooks (CLI commands are added later).
