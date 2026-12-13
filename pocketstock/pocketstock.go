@@ -12,6 +12,7 @@ import (
 func Bind(app core.App) {
 	bindCodeHooks(app)
 	bindGuards(app)
+	bindRoutes(app)
 }
 
 // Register binds the PocketStock hooks (CLI commands are added later).

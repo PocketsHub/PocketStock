@@ -104,6 +104,15 @@ func newFixture(t testing.TB) *fixture {
 	}
 	f.V1 = mkVariant("TSH000101", "Red / M", 1000)
 	f.V2 = mkVariant("TSH000102", "Blue / L", 2500)
+	// reload so Original() reflects the codes assigned by the create hooks
+	reload := func(r *core.Record) *core.Record {
+		fresh, err := app.FindRecordById(r.Collection().Name, r.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fresh
+	}
+	f.Product, f.V1, f.V2 = reload(f.Product), reload(f.V1), reload(f.V2)
 
 	// Seed stock through the ledger.
 	f.seedStock(t, f.MainHub, f.V1, 10)
