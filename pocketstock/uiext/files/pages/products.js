@@ -1,7 +1,7 @@
 import { tr, errorText } from "../lib/i18n.js";
 import { formatMoney, parseMoney } from "../lib/money.js";
 import { can } from "../lib/nav.js";
-import { newId, priceRange } from "../lib/catalog.js";
+import { newId, priceRange, singleRows } from "../lib/catalog.js";
 
 const emptyRow = () => ({ key: newId(), id: "", code: "", name: "", size: "", color: "", price: "", active: true });
 
@@ -100,7 +100,8 @@ export function pageProducts() {
       data.error = tr("products.err_name");
       return;
     }
-    const rows = data.hasSizes ? data.rows : data.rows.slice(0, 1);
+    const rows = data.hasSizes ? data.rows : singleRows(data.rows);
+    if (!data.hasSizes && rows.length) rows[0].active = true; // single-variant mode: the shown row is always live
     const live = rows.filter((r) => r.active);
     if (!live.length) {
       data.error = tr("products.err_variants");
@@ -202,7 +203,7 @@ export function pageProducts() {
         t.input({ id: "ps-active", type: "checkbox", className: "switch", checked: () => data.active, onchange: (e) => (data.active = e.target.checked) }),
         t.label({ htmlFor: "ps-active" }, () => tr("products.active")),
       ),
-      t.div({ className: "ps-variants" }, t.h6({}, () => tr("products.variants")), () => (data.hasSizes ? data.rows : data.rows.slice(0, 1)).filter((r) => r.active).map(rowView)),
+      t.div({ className: "ps-variants" }, t.h6({}, () => tr("products.variants")), () => (data.hasSizes ? data.rows.filter((r) => r.active) : singleRows(data.rows)).map(rowView)),
       () =>
         data.hasSizes
           ? t.button({ type: "button", className: "btn sm secondary", onclick: () => data.rows.push(emptyRow()) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.add_variant")))

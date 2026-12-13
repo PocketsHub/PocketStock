@@ -16,3 +16,9 @@ export function priceRange(variants) {
   const prices = variants.map((v) => v.price || 0);
   return { min: Math.min(...prices), max: Math.max(...prices) };
 }
+
+// Single-variant mode edits exactly one row: the first active one, else the first row (which gets reactivated on save).
+export function singleRows(rows) {
+  const r = rows.find((x) => x.active) || rows[0];
+  return r ? [r] : [];
+}
