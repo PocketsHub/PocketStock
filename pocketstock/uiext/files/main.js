@@ -14,6 +14,8 @@ const loaded = (async () => {
     "#/stock/in": (await import(base("pages/stockin.js"))).pageStockIn,
     "#/stock/transfers": (await import(base("pages/transfers.js"))).pageTransfers,
     "#/stock/adjustments": (await import(base("pages/adjustments.js"))).pageAdjustments,
+    "#/stock/sale": (await import(base("pages/sale.js"))).pageSale,
+    "#/stock/sales": (await import(base("pages/sales.js"))).pageSales,
   };
 
   // language: staff.language, else localStorage, else en

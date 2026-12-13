@@ -40,3 +40,25 @@ test("parseChange", () => {
   assert.equal(parseChange("1.5"), 0);
   assert.equal(parseChange(""), 0);
 });
+
+import { pricedLines, overStock, withinStock, subtotalOf, makeRow } from "../files/lib/pickerlogic.js";
+test("priced lines keep unit price and merge", () => {
+  const p1 = { ...v1, price: 10000 };
+  let rows = addRow([], p1, 2);
+  rows = addRow(rows, { ...v2, price: 550 }, 1);
+  rows = addRow(rows, p1, 1);
+  const priced = pricedLines(rows);
+  assert.deepEqual(priced, [{ variant: "v1", quantity: 3, price: 10000 }, { variant: "v2", quantity: 1, price: 550 }]);
+  assert.equal(subtotalOf(priced), 30550);
+  assert.deepEqual(pricedLines([]), []);
+  assert.deepEqual(pricedLines([{ ...rows[0], quantity: 0 }]), []);
+  assert.equal(makeRow(v2).price, 0);
+});
+test("cap to available", () => {
+  const rows = addRow(addRow([], v1, 3), v2, 1);
+  const map = { v1: 3, v2: 0 };
+  assert.equal(overStock(rows[0], map), false);
+  assert.equal(overStock(rows[1], map), true);
+  assert.equal(withinStock(rows, map), false);
+  assert.equal(withinStock(rows.slice(0, 1), map), true);
+});

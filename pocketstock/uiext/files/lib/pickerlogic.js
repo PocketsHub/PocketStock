@@ -22,7 +22,7 @@ export function parseQty(text) {
 }
 
 export function makeRow(variant, qty = 1) {
-  return { variant: variant.id, code: variant.code || "", label: variantLabel(variant), quantity: qty, text: String(qty) };
+  return { variant: variant.id, code: variant.code || "", label: variantLabel(variant), price: Number(variant.price) || 0, quantity: qty, text: String(qty) };
 }
 
 // Adds a variant (or increases its quantity when already present). Returns a new array.
@@ -57,4 +57,28 @@ export function parseChange(text) {
   const s = String(text ?? "").trim();
   if (!/^[+-]?\d{1,9}$/.test(s)) return 0;
   return parseInt(s, 10) || 0;
+}
+
+// rows -> [{variant, quantity, price}] (unit price in minor units) for a live subtotal; [] when empty/invalid.
+export function pricedLines(rows) {
+  const lines = rowsToLines(rows);
+  if (!lines) return [];
+  const price = {};
+  for (const r of rows) price[r.variant] = r.price || 0;
+  return lines.map((l) => ({ ...l, price: price[l.variant] || 0 }));
+}
+
+// true when a row asks for more than is available (merged rows are unique per variant)
+export function overStock(row, map) {
+  return row.quantity > available(map, row.variant);
+}
+
+// true when no row exceeds the available stock
+export function withinStock(rows, map) {
+  return rows.every((r) => !overStock(r, map));
+}
+
+// subtotal in minor units from priced lines
+export function subtotalOf(priced) {
+  return priced.reduce((sum, l) => sum + l.price * l.quantity, 0);
 }

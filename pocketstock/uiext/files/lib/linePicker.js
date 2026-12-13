@@ -5,9 +5,12 @@
 //   picker.refresh()    // reload availability (call after a successful action)
 //   picker.reset()      // clear all rows
 //   picker.lines()      // current merged [{variant, quantity}] ([] when empty or any row invalid)
+//   picker.priced()     // with withPrice: merged [{variant, quantity, price}] ([] when empty/invalid)
+// Options: withPrice (rows keep the unit price; priced() available), capToAvailable (a quantity above the
+// available stock marks the row invalid and onChange emits []; the server still checks).
 // onChange(lines) fires on every change with the merged, valid lines ([] when empty/invalid).
 import { tr } from "./i18n.js";
-import { addRow, removeRow, rowsToLines, parseQty, stockMap, available, searchFilter, variantLabel } from "./pickerlogic.js";
+import { addRow, removeRow, rowsToLines, pricedLines, overStock, withinStock, parseQty, stockMap, available, searchFilter, variantLabel } from "./pickerlogic.js";
 
 // Search box + result list. onPick(variantRecord) gets the record with expand.product.
 export function variantSearch({ onPick, placeholder }) {
@@ -19,6 +22,8 @@ export function variantSearch({ onPick, placeholder }) {
     if (!filter) {
       s.results = [];
       s.searched = false;
+      s.busy = false;
+      seq++; // drop any in-flight response for the old text
       return;
     }
     const my = ++seq;
@@ -61,12 +66,14 @@ export function variantSearch({ onPick, placeholder }) {
   );
 }
 
-export function linePicker({ hubId, onChange }) {
+export function linePicker({ hubId, onChange, withPrice = false, capToAvailable = false }) {
   const d = store({ hub: typeof hubId === "function" ? hubId() : hubId || "", rows: [], stock: {} });
   let seq = 0;
 
+  const valid = () => !capToAvailable || withinStock(d.rows, d.stock);
+  const current = () => (valid() ? rowsToLines(d.rows) || [] : []);
   function emit() {
-    onChange?.(rowsToLines(d.rows) || []);
+    onChange?.(current());
   }
   async function refresh() {
     if (!d.hub) {
@@ -76,14 +83,14 @@ export function linePicker({ hubId, onChange }) {
     const my = ++seq;
     try {
       const recs = await app.pb.collection("stock").getFullList({ filter: `hub = "${d.hub}"`, requestKey: null });
-      if (my === seq) d.stock = stockMap(recs);
+      if (my === seq) { d.stock = stockMap(recs); if (capToAvailable) emit(); }
     } catch (err) {
       if (!err.isAbort && my === seq) d.stock = {};
     }
   }
 
   function rowView(row) {
-    const bad = () => row.quantity <= 0;
+    const bad = () => row.quantity <= 0 || (capToAvailable && overStock(row, d.stock));
     return t.div(
       { rid: row.variant, className: "ps-line" },
       t.div(
@@ -114,7 +121,8 @@ export function linePicker({ hubId, onChange }) {
   };
   el.refresh = refresh;
   el.reset = () => { d.rows = []; emit(); refresh(); };
-  el.lines = () => rowsToLines(d.rows) || [];
+  el.lines = current;
+  el.priced = () => (withPrice && valid() ? pricedLines(d.rows) : []);
   refresh();
   return el;
 }

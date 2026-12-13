@@ -37,3 +37,13 @@ html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh A
 .ps-hist-lines { margin: 4px 0 0; padding-inline-start: 18px; }
 .ps-error { margin: 0; }
 .ps-search-box .ps-search { inline-size: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--baseAlt2Color, #ccc); background: var(--baseAlt1Color, #f3f3f3); box-sizing: border-box; }
+.ps-receipt-preview { display: block; max-inline-size: 100%; max-block-size: 200px; object-fit: contain; border-radius: 6px; margin-block-start: 6px; }
+.ps-discount { display: flex; gap: 8px; }
+.ps-discount select, .ps-discount input { flex: 1 1 0; min-inline-size: 0; }
+.ps-totals > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 2px; }
+.ps-total { border-block-start: 1px solid var(--baseAlt2Color, #ddd); margin-block-start: 4px; padding-block-start: 4px; font-size: 1.1em; }
+.ps-form input.invalid { outline: 1px solid var(--dangerColor, #d33); }
+.ps-sale-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; inline-size: 100%; text-align: start; background: none; border: 0; padding: 4px 0; cursor: pointer; color: inherit; }
+.ps-sale-meta { grid-column: 1 / -1; }
+.ps-sale-detail { padding-block: 8px; display: flex; flex-direction: column; gap: 8px; }
+.ps-cancel { display: flex; flex-direction: column; gap: 8px; }
