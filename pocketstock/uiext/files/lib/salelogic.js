@@ -10,6 +10,31 @@ export function validPhone(text) {
   return /^\+?[0-9 ]{6,20}$/.test(s);
 }
 
+// Client-side downscale of large receipt photos (see lib/receiptImage.js).
+export const DOWNSCALE_OVER_BYTES = 1.5 * 1024 * 1024;
+export const DOWNSCALE_MAX_EDGE = 1600;
+export const DOWNSCALE_QUALITY = 0.8;
+
+// true when the photo is big enough to be worth re-encoding
+export function needsDownscale(file) {
+  return !!file && file.size > DOWNSCALE_OVER_BYTES;
+}
+
+// width/height scaled so the long edge is at most maxEdge (never upscaled), as whole pixels >= 1.
+// Returns null for unusable dimensions.
+export function scaledSize(width, height, maxEdge = DOWNSCALE_MAX_EDGE) {
+  const w = Number(width), h = Number(height);
+  if (!(w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h))) return null;
+  const scale = Math.min(1, maxEdge / Math.max(w, h));
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+}
+
+// "IMG_1234.HEIC" -> "IMG_1234.jpg" (name of the re-encoded file)
+export function jpegName(name) {
+  const base = String(name || "receipt").replace(/\.[^./\\]*$/, "");
+  return (base || "receipt") + ".jpg";
+}
+
 // -> null when ok, else "type" | "size"
 export function receiptProblem(file) {
   if (!file) return null;

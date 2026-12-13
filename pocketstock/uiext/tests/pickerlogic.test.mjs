@@ -12,7 +12,7 @@ test("label", () => {
 test("search filter escapes and handles empty", () => {
   assert.equal(searchFilter("  "), null);
   assert.ok(searchFilter('a"b\\').includes('~ "ab"'));
-  assert.ok(searchFilter("x").startsWith("active = true"));
+  assert.ok(searchFilter("x").startsWith("active = true && product.active = true && ("));
 });
 test("parseQty", () => {
   assert.equal(parseQty("12"), 12);

@@ -2,6 +2,10 @@
 
 export const PREFIX_RE = /^[A-Z0-9]{0,10}$/;
 
+// [min, max] code digit widths; must match the settings guard in codes.go
+export const PRODUCT_DIGITS = [1, 8];
+export const VARIANT_DIGITS = [1, 4];
+
 // Uppercases and strips anything but A-Z/0-9, max 10 chars (what the prefix input shows).
 export function normalizePrefix(text) {
   return String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);

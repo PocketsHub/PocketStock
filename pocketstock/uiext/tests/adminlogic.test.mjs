@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizePrefix, previewCode, parseIntIn, validateStaff } from "../files/lib/adminlogic.js";
+import { normalizePrefix, previewCode, parseIntIn, validateStaff, PRODUCT_DIGITS, VARIANT_DIGITS } from "../files/lib/adminlogic.js";
 
 test("prefix normalisation", () => {
   assert.equal(normalizePrefix("ts-h 1"), "TSH1");
@@ -32,4 +32,14 @@ test("validateStaff", () => {
   assert.equal(validateStaff({ ...ok, hub: "", roles: ["admin"] }), "");
   assert.equal(validateStaff({ ...ok, isNew: false, password: "", passwordConfirm: "" }), "");
   assert.equal(validateStaff({ ...ok, isNew: false, resetPassword: true, password: "", passwordConfirm: "" }), "staff.err_password");
+});
+
+test("digit ranges match codes.go (product 1-8, variant 1-4)", () => {
+  assert.deepEqual(PRODUCT_DIGITS, [1, 8]);
+  assert.deepEqual(VARIANT_DIGITS, [1, 4]);
+  assert.equal(parseIntIn("8", ...PRODUCT_DIGITS), 8);
+  assert.equal(parseIntIn("9", ...PRODUCT_DIGITS), null);
+  assert.equal(parseIntIn("4", ...VARIANT_DIGITS), 4);
+  assert.equal(parseIntIn("5", ...VARIANT_DIGITS), null);
+  assert.equal(parseIntIn("0", ...VARIANT_DIGITS), null);
 });

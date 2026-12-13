@@ -1,7 +1,7 @@
 import { tr, errorText } from "../lib/i18n.js";
 import { can } from "../lib/nav.js";
 import { field } from "../lib/historyView.js";
-import { normalizePrefix, previewCode, parseIntIn } from "../lib/adminlogic.js";
+import { normalizePrefix, previewCode, parseIntIn, PRODUCT_DIGITS, VARIANT_DIGITS } from "../lib/adminlogic.js";
 
 export function pageSettings() {
   app.store.title = tr("app.name");
@@ -28,11 +28,15 @@ export function pageSettings() {
   async function save() {
     if (data.saving) return;
     data.error = "";
-    const pd = parseIntIn(data.productDigits, 1, 10);
-    const vd = parseIntIn(data.variantDigits, 1, 10);
+    const pd = parseIntIn(data.productDigits, ...PRODUCT_DIGITS);
+    const vd = parseIntIn(data.variantDigits, ...VARIANT_DIGITS);
     const md = parseIntIn(data.maxDiscount, 0, 100);
-    if (pd === null || vd === null) {
-      data.error = tr("settings.err_digits");
+    if (pd === null) {
+      data.error = tr("settings.err_product_digits");
+      return;
+    }
+    if (vd === null) {
+      data.error = tr("settings.err_variant_digits");
       return;
     }
     if (md === null) {
@@ -68,7 +72,7 @@ export function pageSettings() {
       t.p(
         { className: "ps-preview" },
         () => tr("settings.next_code") + ": ",
-        t.strong({ className: "txt-code" }, () => previewCode(data.prefix, data.next, parseIntIn(data.productDigits, 1, 10) ?? 1)),
+        t.strong({ className: "txt-code" }, () => previewCode(data.prefix, data.next, parseIntIn(data.productDigits, ...PRODUCT_DIGITS) ?? 1)),
       ),
       field("settings.product_digits", numInput(() => data.productDigits, (v) => (data.productDigits = v), { disabled: () => data.hasProducts })),
       field("settings.variant_digits", numInput(() => data.variantDigits, (v) => (data.variantDigits = v), { disabled: () => data.hasProducts })),

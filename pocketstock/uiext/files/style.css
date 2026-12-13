@@ -62,3 +62,4 @@ html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh A
 .ps-card { max-inline-size: 60rem; margin-block-end: 16px; }
 .ps-filters { align-items: flex-end; }
 .ps-field select { block-size: auto; min-block-size: 0; max-block-size: 2.75rem; }
+.ps-login-footer { display: flex; justify-content: center; margin-block-start: var(--smSpacing, 12px); }

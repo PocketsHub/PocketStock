@@ -46,9 +46,25 @@ export function setLang(lang) {
   }
 }
 
+// Translated label for a record field name, or the raw name when there is none.
+export function fieldLabel(name) {
+  return en["field." + name] ? tr("field." + name) : String(name);
+}
+
+// First PocketBase field validation error ({field: {code, message}}) -> {field, code}, or null.
+export function fieldError(data) {
+  if (!data || typeof data !== "object") return null;
+  for (const [field, v] of Object.entries(data)) {
+    if (v && typeof v === "object" && typeof v.code === "string") return { field, code: v.code };
+  }
+  return null;
+}
+
 export function errorText(err) {
   const code = err?.data?.code ?? err?.response?.data?.code;
   const params = err?.data?.params ?? err?.response?.data?.params ?? {};
-  if (code && (en["err." + code] || dicts[state.lang]["err." + code])) return tr("err." + code, params);
+  if (typeof code === "string" && (en["err." + code] || dicts[state.lang]["err." + code])) return tr("err." + code, params);
+  const fe = fieldError(err?.response?.data);
+  if (fe) return tr(fe.code === "validation_not_unique" ? "err.duplicate" : "err.invalid_field", { field: fieldLabel(fe.field) });
   return tr("err.generic");
 }

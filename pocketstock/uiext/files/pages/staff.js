@@ -7,7 +7,7 @@ const ROLES = ["admin", "stock_keeper", "seller"];
 
 export function pageStaff() {
   app.store.title = tr("app.name");
-  const blank = { id: "", isNew: true, name: "", username: "", email: "", hub: "", roles: ["seller"], language: "ar", active: true, resetPassword: false, password: "", passwordConfirm: "" };
+  const blank = { id: "", isNew: true, name: "", username: "", email: "", hub: "", roles: [], language: "ar", active: true, resetPassword: false, password: "", passwordConfirm: "" };
   const data = store({ loading: true, items: [], hubs: [], mode: "list", saving: false, error: "", ...blank });
 
   const hubName = (id) => data.hubs.find((h) => h.id === id)?.name || "";
@@ -26,7 +26,7 @@ export function pageStaff() {
   function openForm(s) {
     data.error = "";
     data.saving = false;
-    if (!s) Object.assign(data, blank, { mode: "form", language: getLang(), roles: ["seller"] });
+    if (!s) Object.assign(data, blank, { mode: "form", language: getLang(), roles: [] }); // no role pre-ticked
     else
       Object.assign(data, blank, {
         mode: "form", id: s.id, isNew: false, name: s.name || "", username: s.username || "", email: s.email || "", hub: s.hub || "",
@@ -74,6 +74,29 @@ export function pageStaff() {
     }
     data.saving = false;
   }
+
+  // Staff with recorded history cannot be deleted (the server answers staff_in_use): they are deactivated.
+  function askDelete() {
+    const id = data.id;
+    const name = data.name || data.username;
+    app.modals.confirm(
+      tr("staff.confirm_delete", { name }),
+      async () => {
+        data.error = "";
+        try {
+          await app.pb.collection("staff").delete(id);
+          app.toasts.success(tr("staff.deleted"));
+          data.mode = "list";
+          load();
+        } catch (err) {
+          data.error = errorText(err);
+        }
+      },
+      null,
+      { yesButton: tr("staff.delete"), noButton: tr("common.cancel") },
+    );
+  }
+  const isSelf = () => app.pb.authStore.record?.id === data.id;
 
   const roleText = (s) => (s.roles || []).map((r) => tr("role." + r)).join(", ");
 
@@ -149,6 +172,7 @@ export function pageStaff() {
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       t.div(
         { className: "ps-actions" },
+        () => (data.isNew || isSelf() ? "" : t.button({ type: "button", className: "btn transparent danger", disabled: () => data.saving, onclick: askDelete }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("staff.delete")))),
         t.button({ type: "button", className: "btn transparent", onclick: () => { data.mode = "list"; } }, () => tr("common.cancel")),
         t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
       ),

@@ -7,11 +7,11 @@ export function variantLabel(v) {
   return [p?.name || "", v.name, v.size, v.color].filter(Boolean).join(" · ");
 }
 
-// PocketBase filter for active variants matching a code/name search; null when the text is empty.
+// PocketBase filter for active variants (of active products) matching a code/name search; null when the text is empty.
 export function searchFilter(text) {
   const s = String(text || "").trim().replace(/[\\"]/g, "");
   if (!s) return null;
-  return `active = true && (code ~ "${s}" || name ~ "${s}" || product.name ~ "${s}" || product.code ~ "${s}")`;
+  return `active = true && product.active = true && (code ~ "${s}" || name ~ "${s}" || product.name ~ "${s}" || product.code ~ "${s}")`;
 }
 
 // "12" -> 12; anything that is not a positive whole number -> 0

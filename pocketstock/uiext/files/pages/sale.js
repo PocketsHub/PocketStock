@@ -5,11 +5,12 @@ import { linePicker } from "../lib/linePicker.js";
 import { loadHubs, field } from "../lib/historyView.js";
 import { computeTotals, formatMoney, parseMoney } from "../lib/money.js";
 import { validPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
+import { prepareReceipt } from "../lib/receiptImage.js";
 
 export function pageSale() {
   app.store.title = tr("app.name");
   const data = store({
-    hubs: [], hub: "", lines: [], priced: [], name: "", phone: "", file: null, preview: "", fileError: "",
+    hubs: [], hub: "", lines: [], priced: [], name: "", phone: "", file: null, preview: "", fileError: "", fileBusy: false,
     dtype: "none", dtext: "", maxPct: 20, currency: "", saving: false, error: "", last: "",
   });
   let fileInput;
@@ -39,20 +40,34 @@ export function pageSale() {
     return e === "discount_too_high" ? tr("err.discount_too_high", { max_percent: data.maxPct }) : tr("err.invalid_input");
   };
   const phoneOk = () => validPhone(data.phone);
-  const canSave = () => !data.saving && data.lines.length > 0 && !!data.hub && data.name.trim() !== "" && phoneOk() && !!data.file && !totals().error;
+  const canSave = () => !data.saving && !data.fileBusy && data.lines.length > 0 && !!data.hub && data.name.trim() !== "" && phoneOk() && !!data.file && !totals().error;
 
   function clearPreview() {
     if (data.preview) URL.revokeObjectURL(data.preview);
     data.preview = "";
   }
-  function onFile(e) {
+  let fileSeq = 0;
+  async function onFile(e) {
+    const input = e.target;
+    const my = ++fileSeq;
     data.fileError = "";
-    const f = e.target.files?.[0] || null;
+    data.fileBusy = false;
+    data.file = null;
     clearPreview();
-    const problem = receiptProblem(f);
+    const picked = input.files?.[0] || null;
+    // the type allow-list applies to what the user picked; big photos are then shrunk in the
+    // browser when it can decode them, and the size cap applies to the file actually uploaded
+    let problem = receiptProblem(picked && { type: picked.type, size: 0 });
+    let f = picked;
+    if (!problem && picked) {
+      data.fileBusy = true;
+      f = await prepareReceipt(picked);
+      if (my !== fileSeq) return; // another file was picked meanwhile
+      data.fileBusy = false;
+      problem = receiptProblem(f);
+    }
     if (problem) {
-      data.file = null;
-      e.target.value = "";
+      input.value = "";
       data.fileError = tr(problem === "type" ? "sale.err_receipt_type" : "sale.err_receipt_size");
       return;
     }
@@ -62,6 +77,8 @@ export function pageSale() {
   function resetForm() {
     data.name = "";
     data.phone = "";
+    fileSeq++;
+    data.fileBusy = false;
     data.file = null;
     data.fileError = "";
     clearPreview();
@@ -121,7 +138,8 @@ export function pageSale() {
       value: () => data.dtext, oninput: (e) => (data.dtext = e.target.value),
     });
 
-  fileInput = t.input({ type: "file", accept: RECEIPT_TYPES.join(","), capture: "environment", onchange: onFile });
+  // no `capture`: phones offer the camera or the gallery (e.g. a payment screenshot)
+  fileInput = t.input({ type: "file", accept: RECEIPT_TYPES.join(","), onchange: onFile });
 
   function form() {
     return t.form(
@@ -137,6 +155,7 @@ export function pageSale() {
       field(
         "sale.receipt",
         fileInput,
+        () => (data.fileBusy ? t.small({ className: "txt-hint" }, () => tr("sale.receipt_processing")) : ""),
         () => (data.fileError ? t.small({ className: "txt-danger", role: "alert" }, data.fileError) : ""),
         () => (data.preview ? t.img({ className: "ps-receipt-preview", src: data.preview, alt: "" }) : ""),
       ),

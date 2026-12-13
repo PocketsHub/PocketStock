@@ -11,7 +11,7 @@ export function pageSales() {
   app.store.title = tr("app.name");
   const data = store({
     hubs: [], hub: "", items: [], page: 1, pages: 1, loading: false, error: "", currency: "",
-    openId: "", details: {}, cancelId: "", reason: "", busy: false, cancelError: "",
+    openId: "", details: {}, cancelId: "", reason: "", busy: false, cancelError: "", fileToken: "",
   });
   const money = (n) => formatMoney(n, data.currency);
   const hubName = (id) => data.hubs.find((h) => h.id === id)?.name || id;
@@ -50,12 +50,21 @@ export function pageSales() {
       data.error = errorText(err);
     }
   }
+  // receipts are protected files: a short-lived file token is fetched each time a sale is opened
+  async function refreshFileToken() {
+    try {
+      data.fileToken = await app.pb.files.getToken({ requestKey: null });
+    } catch (_) {
+      data.fileToken = "";
+    }
+  }
   function toggle(id) {
     data.openId = data.openId === id ? "" : id;
     data.cancelId = "";
     data.reason = "";
     data.cancelError = "";
     if (data.openId && !data.details[id]) loadDetail(id);
+    if (data.openId) refreshFileToken();
   }
   async function cancelSale(s) {
     if (data.busy) return;
@@ -97,7 +106,13 @@ export function pageSales() {
         t.div({}, t.span({}, () => tr("sale.discount") + " (" + discountText + ")"), t.span({ className: "ps-num" }, "-" + money(s.discount_amount))),
         t.div({ className: "ps-total" }, t.strong({}, () => tr("sale.total")), t.strong({ className: "ps-num" }, money(s.total))),
       ),
-      s.receipt ? t.a({ href: app.pb.files.getURL(s, s.receipt), target: "_blank", rel: "noopener" }, t.img({ className: "ps-receipt-preview", src: app.pb.files.getURL(s, s.receipt, { thumb: "200x200" }), alt: () => tr("sale.receipt") })) : "",
+      () =>
+        s.receipt && data.fileToken
+          ? t.a(
+              { href: app.pb.files.getURL(s, s.receipt, { token: data.fileToken }), target: "_blank", rel: "noopener" },
+              t.img({ className: "ps-receipt-preview", src: app.pb.files.getURL(s, s.receipt, { thumb: "200x200", token: data.fileToken }), alt: () => tr("sale.receipt") }),
+            )
+          : "",
       s.status === "cancelled" ? t.div({ className: "alert danger" }, () => tr("sales.cancel_reason") + ": " + (s.cancel_reason || "")) : "",
       () =>
         can.cancelSale && s.status !== "cancelled"
@@ -129,12 +144,21 @@ export function pageSales() {
       () => (data.openId === s.id ? detail(cur(s)) : ""),
     );
 
-  init();
+  // sellers see their hub's sales and admins all of them; stock keepers have no access
+  const allowed = () => can.sell || can.cancelSale;
+  if (allowed()) init();
   return t.div(
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
       t.header({ className: "page-header" }, t.h5({}, () => tr("nav.sales"))),
+      () => (allowed() ? list() : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
+    ),
+  );
+
+  function list() {
+    return t.div(
+      {},
       () =>
         can.manageAdmin
           ? t.div({ className: "ps-toolbar" },
@@ -152,6 +176,6 @@ export function pageSales() {
               t.span({ className: "txt-hint" }, () => `${data.page} / ${data.pages}`),
               t.button({ type: "button", className: "btn sm transparent", disabled: () => data.page >= data.pages, onclick: () => { data.page++; load(); } }, () => tr("sales.next")))
           : "",
-    ),
-  );
+    );
+  }
 }
