@@ -123,7 +123,7 @@ func up(app core.App) error {
 		&core.NumberField{Name: "next_variant_number", OnlyInt: true},
 	)
 	products.AddIndex("idx_products_code", true, "code", "code != ''")
-	if err := save(products, p(ruleStaff), p(catalogWrite),
+	if err := save(products, p(ruleStaff), p(catalogWrite+" && @request.body.next_variant_number:isset = false"),
 		p(catalogWrite+" && @request.body.next_variant_number:isset = false"), p(ruleAdmin)); err != nil {
 		return err
 	}

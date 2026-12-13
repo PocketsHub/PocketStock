@@ -66,3 +66,18 @@ func TestRules_InactiveStaffCannotLogin(t *testing.T) {
 		t.Fatal("token issued to inactive staff")
 	}
 }
+
+func TestRules_KeeperCannotSetVariantCounterOnCreate(t *testing.T) {
+	f := newFixture(t)
+	code, _ := f.do(t, "POST", "/api/collections/products/records", f.KeeperMain,
+		map[string]any{"name": "Sneaky", "active": true, "next_variant_number": 500})
+	if code == 200 {
+		t.Fatal("counter set on create")
+	}
+	if _, err := f.App.FindFirstRecordByFilter(ColProducts, "name = 'Sneaky'"); err == nil {
+		t.Fatal("product was created")
+	}
+	code, _ = f.do(t, "POST", "/api/collections/products/records", f.KeeperMain,
+		map[string]any{"name": "Fine", "active": true})
+	assertEq(t, code, 200)
+}
