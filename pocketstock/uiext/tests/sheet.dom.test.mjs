@@ -141,3 +141,28 @@ test("a form over a list is its own screen: Back returns to the list at its scro
   await tick(80);
   assert.equal(w.history.state?.psForm, undefined);
 });
+
+test("leaving a page with its form open leaves no step behind and stops the screen", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const w = phone();
+  w.requestAnimationFrame = globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+  w.document.body.innerHTML = '<div class="page ps-page"><div class="page-content"></div></div>';
+  const { innerScreen } = await import("../files/lib/sheet.js");
+  const data = store({ mode: "list" });
+  let backs = 0;
+  innerScreen({ isOpen: () => data.mode === "form", onBack: () => { backs++; data.mode = "list"; } });
+  data.mode = "form";
+  await tick();
+  w.location.hash = "#/stock/levels"; // a tab, with the form still open
+  await tick();
+  data.mode = "list"; // a late answer from the server on the old page
+  data.mode = "form";
+  await tick();
+  assert.equal(w.history.state?.psForm, undefined); // no new step pushed for the dead page
+  w.history.back(); // back to the page: its old form step is still there
+  await tick();
+  assert.equal(w.history.state?.psForm, 1);
+  innerScreen({ isOpen: () => false, onBack() {} }); // the page is rebuilt
+  await tick();
+  assert.equal(w.history.state?.psForm, undefined); // the stale step was dropped
+  assert.equal(backs, 0);
+});

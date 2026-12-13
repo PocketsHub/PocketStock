@@ -125,25 +125,37 @@ function dragToClose(dlg, head, close) {
 //   screen.restore() // after a list reload, to put the scroll position back again
 export function innerScreen({ isOpen, onBack }) {
   let pushed = false;
+  let dead = false;
   let saved = [0, 0];
   const scrollers = () => [document.querySelector(".ps-page.page"), document.querySelector(".ps-page .page-content")];
   const restore = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (dead) return;
     scrollers().forEach((el, i) => { if (el) el.scrollTop = saved[i]; });
   }));
+  const pageHash = window.location.hash;
   const onPop = () => {
+    if (window.location.hash !== pageHash) return leave(); // went to another page, not Back
     if (history.state?.psForm) return;
     pushed = false;
     window.removeEventListener("popstate", onPop);
     onBack();
   };
-  const leave = () => { // left the page with the form open: the step no longer belongs to a live form
+  // a form step left behind by an earlier visit (the page was left with its form open): drop it, so it
+  // doesn't swallow a Back press. Same address, so this only fires popstate, the page isn't rebuilt.
+  if (history.state?.psForm) history.back();
+  let wasOpen = false;
+  let w = null;
+  // leaving the page ends this screen for good: late answers from the server can't touch the next page
+  function leave() {
+    dead = true;
     pushed = false;
     window.removeEventListener("popstate", onPop);
     window.removeEventListener("hashchange", leave);
-  };
-  let wasOpen = false;
-  watch(() => !!isOpen(), (open) => {
-    if (open === wasOpen) return;
+    w?.unwatch?.();
+  }
+  window.addEventListener("hashchange", leave);
+  w = watch(() => !!isOpen(), (open) => {
+    if (dead || open === wasOpen) return;
     wasOpen = open;
     if (open) {
       saved = scrollers().map((el) => el?.scrollTop || 0);
@@ -152,13 +164,11 @@ export function innerScreen({ isOpen, onBack }) {
         history.pushState({ ...(history.state || {}), psForm: 1 }, "");
         pushed = true;
         window.addEventListener("popstate", onPop);
-        window.addEventListener("hashchange", leave);
       }
     } else {
       if (pushed) {
         pushed = false;
         window.removeEventListener("popstate", onPop);
-        window.removeEventListener("hashchange", leave);
         if (history.state?.psForm) history.back();
       }
       restore();

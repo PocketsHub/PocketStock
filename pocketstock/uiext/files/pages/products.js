@@ -147,6 +147,11 @@ export function pageProducts() {
       }
       await batch.send();
       app.toasts.success(tr("products.saved"));
+      if (data.mode !== "form") { // closed (Back) while saving: stay on the list
+        data.saving = false;
+        load();
+        return;
+      }
       const p = await app.pb.collection("products").getOne(data.id);
       const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${data.id}"`, sort: "code" });
       openForm({ ...p, variants });
