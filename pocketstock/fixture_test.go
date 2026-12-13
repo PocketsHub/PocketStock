@@ -105,7 +105,7 @@ func newFixture(t testing.TB) *fixture {
 	f.V1 = mkVariant("TSH000101", "Red / M", 1000)
 	f.V2 = mkVariant("TSH000102", "Blue / L", 2500)
 
-	// Seed stock directly (switch to changeStock in a later task).
+	// Seed stock through the ledger.
 	f.seedStock(t, f.MainHub, f.V1, 10)
 	f.seedStock(t, f.MainHub, f.V2, 5)
 	f.seedStock(t, f.HubB, f.V1, 2)
@@ -114,20 +114,12 @@ func newFixture(t testing.TB) *fixture {
 
 func (f *fixture) seedStock(t testing.TB, hub, variant *core.Record, qty int) {
 	t.Helper()
-	stockCol, _ := f.App.FindCollectionByNameOrId(ColStock)
-	s := core.NewRecord(stockCol)
-	s.Set("hub", hub.Id)
-	s.Set("variant", variant.Id)
-	s.Set("quantity", qty)
-	mustSave(t, f.App, s)
-
-	movCol, _ := f.App.FindCollectionByNameOrId(ColMovements)
-	m := core.NewRecord(movCol)
-	m.Set("hub", hub.Id)
-	m.Set("variant", variant.Id)
-	m.Set("change", qty)
-	m.Set("kind", KindStockIn)
-	mustSave(t, f.App, m)
+	err := f.App.RunInTransaction(func(tx core.App) error {
+		return changeStock(tx, hub.Id, variant.Id, qty, Movement{Kind: KindStockIn})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (f *fixture) stockOf(t testing.TB, hub, variant *core.Record) int {
