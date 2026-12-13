@@ -62,10 +62,15 @@ export function setupPwa(base) {
   addHead("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "apple-mobile-web-app-title", content: "PocketStock" });
-  addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
+  addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" });
   // the phone's status bar takes the header's colour, and numbers (prices, stock) don't turn into phone links
-  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accentColor").trim() || "#1055c9";
-  addHead("meta", { name: "theme-color", content: accent });
+  addHead("meta", { name: "theme-color", content: "#ebebeb" });
+  const themeColor = () => {
+    const c = getComputedStyle(document.documentElement).getPropertyValue("--psFrame").trim();
+    if (c) document.head.querySelector('meta[name="theme-color"]')?.setAttribute("content", c);
+  };
+  themeColor();
+  new MutationObserver(themeColor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-scheme"] });
   addHead("meta", { name: "format-detection", content: "telephone=no" });
 
   const media = window.matchMedia?.("(display-mode: standalone), (display-mode: minimal-ui)");

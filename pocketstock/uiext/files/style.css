@@ -668,3 +668,107 @@ html.ps-standalone body.ps-shell .app-header { min-block-size: calc(52px + env(s
 @media (max-width: 640px) {
   .ps-sheet-head { touch-action: none; cursor: grab; }
 }
+
+/* ------------------------------------------------------------------ theme: neutral surfaces, restrained accent
+   Follows the Shopify admin's (Polaris) approach: a light grey canvas with white cards, a neutral side
+   menu and header, dark text for "where am I", and the accent kept for the main action. Dark mode
+   mirrors it with a near-black canvas and lifted cards. PocketStock keeps its own blue accent. */
+
+:root {
+  --psCanvas: #f1f1f1;
+  --psFrame: #ebebeb;
+  --psTxt: var(--surfaceTxtColor, #303030);
+  --psHint: var(--surfaceTxtHintColor, #616161);
+  --psCardBorder: #e3e3e3;
+  --psCardShadow: 0 1px 0 rgba(26, 26, 26, 0.07), 0 1px 2px rgba(26, 26, 26, 0.04);
+}
+[data-color-scheme="dark"] {
+  --psCanvas: #101010;
+  --psFrame: #0a0a0a;
+  --psCardBorder: #333;
+  --psCardShadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+/* system font on phones and tablets, as in native apps */
+@media (pointer: coarse) {
+  :root { --baseFontFamily: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+}
+
+/* neutral frame and header instead of the blue one */
+body.ps-shell .app:has(.accent-surface) { background: var(--psFrame); color: var(--psTxt); }
+body.ps-shell .app-header.accent-surface {
+  --surfaceColor: var(--psFrame);
+  --surfaceAlt1Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 5%);
+  --surfaceAlt2Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 9%);
+  --surfaceAlt3Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 14%);
+  --surfaceAlt4Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 22%);
+  --surfaceAlt5Color: color-mix(in srgb, var(--psFrame), var(--psTxt) 30%);
+  --surfaceTxtColor: var(--psTxt);
+  --surfaceTxtHintColor: var(--psHint);
+  --accentTxtColor: var(--psTxt);
+  --accentTxtHintColor: var(--psHint);
+  background: var(--psFrame); color: var(--psTxt); border-color: transparent;
+}
+body.ps-shell .app-header .logo::after { color: var(--psTxt); }
+.ps-page.page { background: var(--psCanvas); }
+
+/* cards */
+.ps-card, .ps-page .page-content > .ps-form, .ps-page .page-content > div > .ps-form, .ps-history, .ps-report-section,
+.ps-results, .ps-hero { border-color: var(--psCardBorder); box-shadow: var(--psCardShadow); }
+
+/* desktop side menu: neutral, the current page is a raised white row */
+@media (min-width: 1024px) {
+  .ps-sidebar:not([hidden]) { background: var(--psFrame); color: var(--psTxt); }
+}
+.ps-nav-link { opacity: 1; color: var(--psTxt); font-weight: 550; }
+.ps-nav-link i { color: var(--psHint); }
+.ps-nav-link:focus-visible, .ps-nav-link:active { background: color-mix(in srgb, var(--psTxt), transparent 92%); }
+@media (hover: hover) { .ps-nav-link:hover { background: color-mix(in srgb, var(--psTxt), transparent 93%); } }
+.ps-nav-link.active { font-weight: 650; background: var(--surfaceColor, #fff); box-shadow: var(--psCardShadow); }
+.ps-nav-link.active i { color: var(--psTxt); }
+.ps-nav-heading { color: var(--psHint); opacity: 1; }
+.ps-sidebar-foot { border-color: var(--psCardBorder); }
+.ps-sidebar :is(a, button):focus-visible { outline-color: var(--psAccentTxt); }
+
+/* phone tab bar: plain icons, filled and dark when current; Scan stays the one coloured button */
+@media (max-width: 1023.98px) {
+  body.ps-shell .app { padding-block-end: calc(var(--psTabbarH) + env(safe-area-inset-bottom)); box-shadow: none; }
+  .ps-tabbar:not([hidden]) { background: var(--surfaceColor, #fff); border-color: var(--psCardBorder); box-shadow: none; align-items: center; }
+  body.ps-shell .ps-page.page { border-radius: 0; }
+}
+.ps-tab { color: var(--psHint); font-weight: 550; }
+.ps-tab i { inline-size: auto; block-size: 28px; background: none !important; font-size: 23px; }
+.ps-tab.active { color: var(--psTxt); }
+.ps-tab.active .txt { font-weight: 650; }
+.ps-tab-primary i {
+  inline-size: 48px; block-size: 32px; margin: 0; border-radius: 10px; font-size: 20px;
+  color: var(--accentTxtColor, #fff); background: var(--accentColor, #1055c9) !important; box-shadow: none;
+}
+.ps-tab-primary .txt { color: var(--psTxt); }
+
+/* page header: plain title, the icon in a quiet grey tile */
+.ps-head-icon { color: var(--psTxt); background: var(--surfaceColor, #fff); box-shadow: var(--psCardShadow), inset 0 0 0 1px var(--psCardBorder); }
+.ps-quick-link, .ps-tile, .ps-more-link { background: var(--surfaceColor, #fff); border-color: var(--psCardBorder); box-shadow: var(--psCardShadow); }
+.ps-quick-link i, .ps-more-link i { color: var(--psTxt); background: var(--surfaceAlt1Color, #f3f3f3); }
+.ps-more-link i { display: grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 10px; font-size: 20px; }
+.ps-more-link.active { border-color: var(--psTxt); background: var(--surfaceColor, #fff); }
+.ps-sheet { background: var(--psCanvas); }
+.ps-sheet-head { background: var(--surfaceColor, #fff); }
+.ps-scan-done.btn { box-shadow: 0 -8px 12px var(--psCanvas); }
+
+/* home: a white welcome card, the accent only on its button */
+.ps-hero { color: var(--psTxt); background: var(--surfaceColor, #fff); border: 1px solid var(--psCardBorder); }
+.ps-hero-date, .ps-hero-hub { color: var(--psHint); opacity: 1; }
+.ps-hero-cta.btn { background: var(--accentColor, #1055c9); color: var(--accentTxtColor, #fff); }
+@media (hover: hover) { .ps-hero-cta.btn:hover { background: color-mix(in srgb, var(--accentColor, #1055c9), black 10%); } }
+.ps-hero .btn:focus-visible { outline-color: var(--psAccentTxt); }
+
+/* lists on phones: one card with divided rows, not a stack of separate cards */
+@media (max-width: 640px) {
+  .ps-table.ps-cards {
+    display: block; overflow: hidden; border-radius: 12px; border: 1px solid var(--psCardBorder);
+    background: var(--surfaceColor, #fff); box-shadow: var(--psCardShadow);
+  }
+  .ps-table.ps-cards tr { margin: 0; border: 0; border-radius: 0; box-shadow: none; border-block-end: 1px solid var(--psCardBorder); background: none; }
+  .ps-table.ps-cards tr:last-child { border-block-end: 0; }
+  .ps-table.ps-cards tr:active { background: var(--surfaceAlt1Color, #f3f3f3); }
+}

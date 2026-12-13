@@ -14,8 +14,8 @@
     "client_mode": "focus-existing"
   },
   "orientation": "any",
-  "background_color": "#1055c9",
-  "theme_color": "#1055c9",
+  "background_color": "#f1f1f1",
+  "theme_color": "#ebebeb",
   "categories": [
     "business",
     "productivity"

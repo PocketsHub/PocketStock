@@ -18,7 +18,7 @@ const userName = () => {
 // technical pages (collections, logs, settings) for superusers only; their labels stay English
 const systemLinks = () => (app.store.isSuperuser ? app.store.headerLinks.map((l) => ({ href: l.href, label: l.label, icon: l.icon })) : []);
 
-function navLink(item, { onclick, className = "ps-nav-link" } = {}) {
+function navLink(item, { onclick, className = "ps-nav-link", fillWhenCurrent = false } = {}) {
   const current = () => isCurrent(item.href, nav.hash);
   return t.a(
     {
@@ -27,7 +27,8 @@ function navLink(item, { onclick, className = "ps-nav-link" } = {}) {
       ariaCurrent: () => (current() ? "page" : null),
       onclick,
     },
-    t.i({ className: item.icon, ariaHidden: true }),
+    // tabs show the filled icon when current, like a native tab bar
+    t.i({ className: () => (fillWhenCurrent && current() ? item.icon.replace(/-line$/, "-fill") : item.icon), ariaHidden: true }),
     t.span({ className: "txt" }, () => (item.key ? tr(item.key) : item.label)),
   );
 }
@@ -116,9 +117,9 @@ function tabbar(toggleLang) {
   const inTabs = () => tabItems(can).some((i) => isCurrent(i.href, nav.hash));
   return t.nav(
     { className: "ps-tabbar", hidden: () => !signedIn(), "aria-label": () => tr("nav.menu") },
-    () => tabItems(can).map((i) => navLink(i, { className: "ps-tab" + (i.primary ? " ps-tab-primary" : "") })),
+    () => tabItems(can).map((i) => navLink(i, { className: "ps-tab" + (i.primary ? " ps-tab-primary" : ""), fillWhenCurrent: !i.primary })),
     t.button({ type: "button", className: () => "ps-tab" + (inTabs() ? "" : " active"), "aria-haspopup": "dialog", onclick: () => openMore(toggleLang) },
-      t.i({ className: "ri-menu-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("nav.more"))),
+      t.i({ className: () => (inTabs() ? "ri-menu-line" : "ri-menu-fill"), ariaHidden: true }), t.span({ className: "txt" }, () => tr("nav.more"))),
   );
 }
 
