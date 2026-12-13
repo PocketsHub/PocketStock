@@ -47,3 +47,8 @@ html[dir="rtl"] body { font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh A
 .ps-sale-meta { grid-column: 1 / -1; }
 .ps-sale-detail { padding-block: 8px; display: flex; flex-direction: column; gap: 8px; }
 .ps-cancel { display: flex; flex-direction: column; gap: 8px; }
+.ps-badge { margin-inline-start: 6px; }
+.ps-preview { margin: 0; }
+.ps-form select { max-inline-size: 100%; }
+.ps-roles { display: flex; flex-direction: column; gap: 4px; }
+.ps-roles h6 { margin: 0 0 4px; }
