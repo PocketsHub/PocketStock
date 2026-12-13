@@ -279,6 +279,8 @@ export default {
   "labels.print_labels": "Print labels",
   "labels.print": "Print {n}",
   "labels.err_png": "The image could not be created.",
+  "labels.err_pdf": "The PDF could not be created.",
+  "labels.pdf_hint": "All the labels in one PDF, laid out as for printing",
   "labels.preview_alt": "Label preview for {code}",
   "labels.empty": "Add an item to see its label.",
   "labels.meta": "{w} × {h} mm · {format}",

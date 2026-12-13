@@ -279,6 +279,8 @@ export default {
   "labels.print_labels": "طباعة ملصقات",
   "labels.print": "طباعة {n}",
   "labels.err_png": "تعذر إنشاء الصورة.",
+  "labels.err_pdf": "تعذر إنشاء ملف PDF.",
+  "labels.pdf_hint": "كل الملصقات في ملف PDF واحد، بنفس ترتيب الطباعة",
   "labels.preview_alt": "معاينة ملصق {code}",
   "labels.empty": "أضف منتجًا لرؤية ملصقه.",
   "labels.meta": "{w} × {h} مم · {format}",

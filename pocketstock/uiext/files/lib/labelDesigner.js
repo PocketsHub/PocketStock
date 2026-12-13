@@ -1,5 +1,5 @@
 // Barcode label designer: live preview, options (format, size, texts, color, bar height), copies,
-// print (label printer roll or A4 sheet) and download (SVG / PNG). Options are remembered per device.
+// print (label printer roll or A4 sheet) and download (PDF of the whole job, or one label as SVG / PNG). Options are remembered per device.
 //
 //   labelDesigner({ items })        -> element (items: store array of labelItem(), copies editable)
 //   openLabelDesigner(items, title) -> opens it in a sheet
@@ -7,6 +7,7 @@ import { tr } from "./i18n.js";
 import { openSheet } from "./sheet.js";
 import { SIZES, LIMITS, normalizePrefs, labelSvg, effectiveFormat, sheetLayout, labelFileName, printCount, copiesOf, MAX_PRINT } from "./labels.js";
 import { formatsFor } from "./barcode.js";
+import { buildPdf, labelPages, rgbaToRgb } from "./pdf.js";
 
 const PREFS_KEY = "psLabelPrefs";
 
@@ -34,8 +35,8 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-// SVG -> PNG at about 300 dpi (12 px per mm)
-async function svgToPng(svg, wMm, hMm) {
+// SVG -> canvas at about 300 dpi (12 px per mm), on white
+async function svgToCanvas(svg, wMm, hMm) {
   const img = new Image();
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
@@ -47,10 +48,45 @@ async function svgToPng(svg, wMm, hMm) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob(ok, "image/png"));
+    return c;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+async function svgToPng(svg, wMm, hMm) {
+  const c = await svgToCanvas(svg, wMm, hMm);
+  return await new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+
+// canvas -> PDF image: lossless (zlib-compressed RGB) where the browser can compress, else a fine JPEG
+async function canvasToPdfImage(c) {
+  const { width, height } = c;
+  if (typeof CompressionStream === "function") {
+    const rgb = rgbaToRgb(c.getContext("2d").getImageData(0, 0, width, height).data);
+    const stream = new Blob([rgb]).stream().pipeThrough(new CompressionStream("deflate"));
+    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    return { width, height, data, filter: "FlateDecode" };
+  }
+  const jpg = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
+  return { width, height, data: new Uint8Array(await jpg.arrayBuffer()), filter: "DCTDecode" };
+}
+
+// every label of the job (copies included) in one PDF, laid out like printing
+export async function labelsPdf(items, rawPrefs) {
+  const p = normalizePrefs(rawPrefs);
+  const images = [];
+  const labels = [];
+  for (const it of items) {
+    const n = copiesOf(it);
+    if (!n) continue;
+    const idx = images.length;
+    images.push(await canvasToPdfImage(await svgToCanvas(labelSvg(it, p), p.width, p.height)));
+    for (let k = 0; k < n; k++) labels.push(idx);
+  }
+  if (!labels.length) return null;
+  const pdf = buildPdf({ images, pages: labelPages(labels, p.width, p.height, p.layout), title: "PocketStock labels" });
+  return new Blob([pdf], { type: "application/pdf" });
 }
 
 // Prints the labels through a print-only container (everything else is hidden by style.css).
@@ -96,7 +132,7 @@ export function printLabels(items, rawPrefs) {
 // items: an array, or a function returning the current array (when the caller replaces it)
 export function labelDesigner({ items: itemsArg, showCopies = true }) {
   const list = () => (typeof itemsArg === "function" ? itemsArg() : itemsArg);
-  const d = store({ prefs: loadPrefs(), current: 0, busy: false });
+  const d = store({ prefs: loadPrefs(), current: 0, busy: false, pdfBusy: false });
   const setPref = (k, v) => {
     d.prefs = normalizePrefs({ ...d.prefs, [k]: v });
     savePrefs(d.prefs);
@@ -128,6 +164,18 @@ export function labelDesigner({ items: itemsArg, showCopies = true }) {
   async function downloadSvg() {
     const it = cur();
     if (it) download(new Blob([labelSvg(it, d.prefs)], { type: "image/svg+xml" }), labelFileName(it.code, "svg"));
+  }
+  async function downloadPdf() {
+    if (d.pdfBusy || !count().ok) return;
+    d.pdfBusy = true;
+    try {
+      const items = list();
+      const blob = await labelsPdf(items, d.prefs);
+      if (blob) download(blob, items.length === 1 ? labelFileName(items[0].code, "pdf") : "labels.pdf");
+    } catch (_) {
+      app.toasts.error(tr("labels.err_pdf"));
+    }
+    d.pdfBusy = false;
   }
   async function downloadPng() {
     const it = cur();
@@ -208,6 +256,7 @@ export function labelDesigner({ items: itemsArg, showCopies = true }) {
         t.button({ type: "button", className: "btn expanded", disabled: () => !count().ok, onclick: () => printLabels(list(), d.prefs) },
           t.i({ className: "ri-printer-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("labels.print", { n: count().n }))),
         t.div({ className: "ps-designer-dl" },
+          t.button({ type: "button", className: () => "btn secondary" + (d.pdfBusy ? " loading" : ""), disabled: () => !count().ok || d.pdfBusy, onclick: downloadPdf, title: () => tr("labels.pdf_hint") }, t.i({ className: "ri-file-pdf-2-line", ariaHidden: true }), t.span({ className: "txt" }, "PDF")),
           t.button({ type: "button", className: "btn secondary", disabled: () => !cur(), onclick: downloadSvg }, t.i({ className: "ri-download-2-line", ariaHidden: true }), t.span({ className: "txt" }, "SVG")),
           t.button({ type: "button", className: () => "btn secondary" + (d.busy ? " loading" : ""), disabled: () => !cur() || d.busy, onclick: downloadPng }, t.i({ className: "ri-image-line", ariaHidden: true }), t.span({ className: "txt" }, "PNG"))),
       ),
