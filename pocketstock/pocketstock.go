@@ -1,0 +1,18 @@
+package pocketstock
+
+import (
+	"github.com/pocketbase/pocketbase"
+	"github.com/pocketbase/pocketbase/core"
+
+	// register the PocketStock app migrations
+	_ "github.com/pocketbase/pocketbase/pocketstock/psmigrations"
+)
+
+// Bind registers the PocketStock hooks on the app. Later tasks add their binds here.
+func Bind(app core.App) {
+}
+
+// Register binds the PocketStock hooks (CLI commands are added later).
+func Register(app *pocketbase.PocketBase) {
+	Bind(app)
+}
