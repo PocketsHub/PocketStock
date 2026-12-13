@@ -37,6 +37,9 @@ export async function loadHubs() {
 }
 
 export const field = (label, ...children) => t.div({ className: "field" }, t.label({}, () => tr(label)), ...children);
+// same, with an "Optional" tag after the label
+export const optionalField = (label, ...children) =>
+  t.div({ className: "field" }, t.label({}, () => tr(label), " ", t.span({ className: "ps-optional" }, () => tr("common.optional"))), ...children);
 
 // A hub <select>. opts: [{id, name}] (static array or function returning one).
 export function hubSelect({ value, options, onChange, disabled }) {

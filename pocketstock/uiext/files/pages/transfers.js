@@ -2,7 +2,7 @@ import { tr, errorText } from "../lib/i18n.js";
 import { post } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { fetchItems, formatDate, actorName, field, loadHubs } from "../lib/historyView.js";
+import { fetchItems, formatDate, actorName, field, optionalField, loadHubs } from "../lib/historyView.js";
 
 export function pageTransfers() {
   app.store.title = tr("app.name");
@@ -75,7 +75,7 @@ export function pageTransfers() {
       select("transfers.from", () => data.from, fromOptions, setFrom, () => !isAdmin()),
       select("transfers.to", () => data.to, toOptions, (id) => (data.to = id)),
       picker,
-      field("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
+      optionalField("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
       () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
       t.div(
         { className: "ps-actions" },

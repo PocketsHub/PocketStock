@@ -96,7 +96,7 @@ export function pageSales() {
     const discountText = dt === "none" ? tr("sale.discount_none") : dt === "percent" ? s.discount_value + "%" : money(s.discount_value);
     return t.div(
       { className: "ps-sale-detail" },
-      t.div({ className: "txt-hint" }, () => `${s.client_name} · ${s.client_phone}`),
+      () => (s.client_name || s.client_phone ? t.div({ className: "txt-hint" }, [s.client_name, s.client_phone].filter(Boolean).join(" · ")) : ""),
       !items ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : t.ul({ className: "ps-hist-lines" }, items.map((it) => {
         const v = it.expand?.variant;
         return t.li({}, `${v ? v.code + " " + variantLabel(v) : it.variant} × ${it.quantity} @ ${money(it.unit_price)} = ${money(it.line_total)}`);
@@ -137,7 +137,7 @@ export function pageSales() {
       { rid: s.id, className: "ps-hist-item" },
       t.button(
         { type: "button", className: "ps-sale-head", "aria-expanded": () => String(data.openId === s.id), onclick: () => toggle(s.id) },
-        t.span({ className: "ps-sale-main" }, t.strong({}, s.client_name), " ", () => status(cur(s))),
+        t.span({ className: "ps-sale-main" }, t.strong({}, () => s.client_name || tr("sales.no_client")), " ", () => status(cur(s))),
         t.span({ className: "ps-num ps-sale-total" }, money(s.total)),
         t.small({ className: "txt-hint ps-sale-meta" }, () => `${formatDate(s.created)} · ${hubName(s.hub)} · ${seller(s)}`),
       ),

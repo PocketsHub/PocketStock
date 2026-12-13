@@ -69,6 +69,8 @@ export default {
   "err.staff_in_use": "This staff member has recorded history and cannot be deleted. Deactivate them instead.",
   "nav.home": "Home",
   "common.note": "Note",
+  "common.optional": "Optional",
+  "sales.no_client": "No client name",
   "common.history": "History",
   "common.no_history": "Nothing recorded yet.",
   "common.not_allowed": "You are not allowed to use this page.",

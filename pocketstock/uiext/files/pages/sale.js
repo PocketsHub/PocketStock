@@ -2,9 +2,9 @@ import { tr, errorText } from "../lib/i18n.js";
 import { postMultipart } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { loadHubs, field } from "../lib/historyView.js";
+import { loadHubs, field, optionalField } from "../lib/historyView.js";
 import { computeTotals, formatMoney, parseMoney } from "../lib/money.js";
-import { validPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
+import { optionalPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
 import { prepareReceipt } from "../lib/receiptImage.js";
 
 export function pageSale() {
@@ -39,8 +39,8 @@ export function pageSale() {
     if (!e) return "";
     return e === "discount_too_high" ? tr("err.discount_too_high", { max_percent: data.maxPct }) : tr("err.invalid_input");
   };
-  const phoneOk = () => validPhone(data.phone);
-  const canSave = () => !data.saving && !data.fileBusy && data.lines.length > 0 && !!data.hub && data.name.trim() !== "" && phoneOk() && !!data.file && !totals().error;
+  const phoneOk = () => optionalPhone(data.phone);
+  const canSave = () => !data.saving && !data.fileBusy && data.lines.length > 0 && !!data.hub && phoneOk() && !totals().error;
 
   function clearPreview() {
     if (data.preview) URL.revokeObjectURL(data.preview);
@@ -146,13 +146,13 @@ export function pageSale() {
       { className: "ps-form", onsubmit: (e) => { e.preventDefault(); submit(); } },
       hubField,
       picker,
-      field("sale.client_name", t.input({ type: "text", autocomplete: "off", value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
-      field(
+      optionalField("sale.client_name", t.input({ type: "text", autocomplete: "off", value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
+      optionalField(
         "sale.client_phone",
         t.input({ type: "tel", autocomplete: "off", className: () => (data.phone && !phoneOk() ? "invalid" : ""), value: () => data.phone, oninput: (e) => (data.phone = e.target.value) }),
         () => (data.phone && !phoneOk() ? t.small({ className: "txt-danger" }, tr("sale.err_phone")) : ""),
       ),
-      field(
+      optionalField(
         "sale.receipt",
         fileInput,
         () => (data.fileBusy ? t.small({ className: "txt-hint" }, () => tr("sale.receipt_processing")) : ""),

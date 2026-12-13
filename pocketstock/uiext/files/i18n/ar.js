@@ -69,6 +69,8 @@ export default {
   "err.staff_in_use": "لهذا الموظف سجلات محفوظة، لذا لا يمكن حذفه. قم بتعطيله بدلًا من ذلك.",
   "nav.home": "الرئيسية",
   "common.note": "ملاحظة",
+  "common.optional": "اختياري",
+  "sales.no_client": "بدون اسم عميل",
   "common.history": "السجل",
   "common.no_history": "لا يوجد شيء مسجل بعد.",
   "common.not_allowed": "غير مسموح لك باستخدام هذه الصفحة.",

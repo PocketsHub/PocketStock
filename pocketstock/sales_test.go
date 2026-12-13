@@ -107,17 +107,38 @@ func TestSale_InactiveVariant(t *testing.T) {
 	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrInactiveVariant)
 }
 
-func TestSale_ReceiptRequiredAndValidated(t *testing.T) {
+func TestSale_ClientAndReceiptOptional(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, nil)
+	assertEq(t, code, 200)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 9)
+	sale, err := f.App.FindRecordById(ColSales, body["id"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEq(t, sale.GetString("client_name"), "")
+	assertEq(t, sale.GetString("client_phone"), "")
+	assertEq(t, sale.GetString("receipt"), "")
+
+	// a phone, when given, must still be valid
+	code, body = f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "abc",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, nil)
+	assertEq(t, code, 400)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrInvalidInput)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 9)
+}
+
+func TestSale_ReceiptValidated(t *testing.T) {
 	f := newFixture(t)
 	p := map[string]any{"client_name": "Sara", "client_phone": "+212 600000000",
 		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none"}
-	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, nil)
-	assertEq(t, code, 400)
-	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrReceiptRequired)
-	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
 
 	big := append(append([]byte{}, pngBytes...), bytes.Repeat([]byte{0}, 6<<20)...)
-	code, body = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": big})
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": big})
 	assertEq(t, code, 400)
 	assertReceiptInvalid(t, body)
 	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
