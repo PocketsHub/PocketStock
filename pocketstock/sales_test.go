@@ -1,0 +1,197 @@
+package pocketstock
+
+import (
+	"bytes"
+	"net/http"
+	"testing"
+)
+
+var (
+	pngBytes = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89")
+	jpgBytes = []byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9")
+)
+
+func oneLine(n int) ([]Line, map[string]int) {
+	return []Line{{"v", 1}}, map[string]int{"v": n}
+}
+
+func calc(t *testing.T, price int, typ string, val int) (int, error) {
+	t.Helper()
+	l, p := oneLine(price)
+	_, d, _, err := computeTotals(l, p, typ, val, 20)
+	return d, err
+}
+
+func TestDiscount_CapEdges(t *testing.T) {
+	l, p := oneLine(999)
+	_, d, tot, err := computeTotals(l, p, "percent", 20, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEq(t, d, 200)
+	assertEq(t, tot, 799)
+	_, err = calc(t, 999, "amount", 200)
+	assertStockErr(t, err, ErrDiscountTooHigh)
+	_, err = calc(t, 1000, "percent", 21)
+	assertStockErr(t, err, ErrDiscountTooHigh)
+	d, err = calc(t, 1000, "amount", 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEq(t, d, 200)
+	_, err = calc(t, 1000, "none", 5)
+	assertStockErr(t, err, ErrInvalidInput)
+	_, err = calc(t, 1000, "amount", -1)
+	assertStockErr(t, err, ErrInvalidInput)
+}
+
+func TestSale_SellerOwnHub(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerB, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 2}}, "discount_type": "none", "discount_value": 0,
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 200)
+	assertEq(t, f.stockOf(t, f.HubB, f.V1), 0)
+	assertEq(t, f.ledgerSum(t, f.HubB, f.V1), 0)
+	assertEq(t, int(body["total"].(float64)), 2000)
+	assertEq(t, body["seller"].(string), f.SellerB.Id)
+	items, err := f.App.FindRecordsByFilter(ColSaleItems, "sale = {:s}", "", 0, 0, map[string]any{"s": body["id"]})
+	if err != nil || len(items) != 1 {
+		t.Fatalf("items %v %v", items, err)
+	}
+	assertEq(t, items[0].GetInt("unit_price"), 1000)
+	assertEq(t, items[0].GetInt("line_total"), 2000)
+}
+
+func TestSale_SellerOtherHubForbidden(t *testing.T) {
+	f := newFixture(t)
+	p := map[string]any{"hub": f.MainHub.Id, "client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none"}
+	files := map[string][]byte{"receipt": pngBytes}
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerB, p, files)
+	assertEq(t, code, 403)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrWrongHub)
+	code, body = f.doMultipart(t, "/api/stock/sales", f.KeeperMain, p, files)
+	assertEq(t, code, 403)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrForbiddenRole)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+}
+
+func TestSale_DuplicateLinesMerged(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 6}, {f.V1.Id, 6}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 400)
+	d := body["data"].(map[string]any)
+	assertEq(t, d["code"].(string), ErrInsufficientStock)
+	params := d["params"].(map[string]any)
+	assertEq(t, int(params["available"].(float64)), 10)
+	assertEq(t, int(params["requested"].(float64)), 12)
+}
+
+func TestSale_InactiveVariant(t *testing.T) {
+	f := newFixture(t)
+	f.V1.Set("active", false)
+	mustSave(t, f.App, f.V1)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 400)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrInactiveVariant)
+}
+
+func TestSale_ReceiptRequiredAndValidated(t *testing.T) {
+	f := newFixture(t)
+	p := map[string]any{"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none"}
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, nil)
+	assertEq(t, code, 400)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrReceiptRequired)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+
+	big := append(append([]byte{}, pngBytes...), bytes.Repeat([]byte{0}, 6<<20)...)
+	code, _ = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": big})
+	assertEq(t, code, 400)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+
+	code, _ = f.doMultipart(t, "/api/stock/sales", f.SellerMain, p, map[string][]byte{"receipt": []byte("just some text")})
+	assertEq(t, code, 400)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+	assertEq(t, f.ledgerSum(t, f.MainHub, f.V1), 10)
+	n, _ := f.App.CountRecords(ColSales)
+	assertEq(t, n, int64(0))
+}
+
+func TestSale_PriceSnapshot(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": pngBytes})
+	assertEq(t, code, 200)
+	f.V1.Set("price", 5000)
+	mustSave(t, f.App, f.V1)
+	items, _ := f.App.FindRecordsByFilter(ColSaleItems, "sale = {:s}", "", 0, 0, map[string]any{"s": body["id"]})
+	assertEq(t, items[0].GetInt("unit_price"), 1000)
+}
+
+func TestSale_AdminMustPickHub(t *testing.T) {
+	f := newFixture(t)
+	p := map[string]any{"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "none"}
+	files := map[string][]byte{"receipt": jpgBytes}
+	code, body := f.doMultipart(t, "/api/stock/sales", f.Admin, p, files)
+	assertEq(t, code, 400)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrInvalidInput)
+	p["hub"] = f.HubB.Id
+	code, _ = f.doMultipart(t, "/api/stock/sales", f.Admin, p, files)
+	assertEq(t, code, 200)
+	assertEq(t, f.stockOf(t, f.HubB, f.V1), 1)
+}
+
+func TestSale_DiscountOverCapRejected(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerMain, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 1}}, "discount_type": "percent", "discount_value": 21,
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 400)
+	assertEq(t, body["data"].(map[string]any)["code"].(string), ErrDiscountTooHigh)
+	assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+}
+
+func TestSaleCancel_RestoresStock(t *testing.T) {
+	f := newFixture(t)
+	code, body := f.doMultipart(t, "/api/stock/sales", f.SellerB, map[string]any{
+		"client_name": "Sara", "client_phone": "+212 600000000",
+		"lines": []Line{{f.V1.Id, 2}}, "discount_type": "none",
+	}, map[string][]byte{"receipt": jpgBytes})
+	assertEq(t, code, 200)
+	url := "/api/stock/sales/" + body["id"].(string) + "/cancel"
+	code, b := f.do(t, http.MethodPost, url, f.SellerB, map[string]any{"reason": "x"})
+	assertEq(t, code, 403)
+	assertEq(t, b["data"].(map[string]any)["code"].(string), ErrForbiddenRole)
+	assertEq(t, f.stockOf(t, f.HubB, f.V1), 0)
+
+	code, b = f.do(t, http.MethodPost, url, f.Admin, map[string]any{"reason": "customer returned"})
+	assertEq(t, code, 200)
+	assertEq(t, f.stockOf(t, f.HubB, f.V1), 2)
+	assertEq(t, f.ledgerSum(t, f.HubB, f.V1), 2)
+	s, _ := f.App.FindRecordById(ColSales, body["id"].(string))
+	assertEq(t, s.GetString("status"), "cancelled")
+	assertEq(t, s.GetString("cancel_reason"), "customer returned")
+	assertEq(t, s.GetString("cancelled_by"), f.Admin.Id)
+	assertEq(t, s.GetDateTime("cancelled_at").IsZero(), false)
+
+	code, b = f.do(t, http.MethodPost, url, f.Admin, map[string]any{"reason": "again"})
+	assertEq(t, code, 400)
+	assertEq(t, b["data"].(map[string]any)["code"].(string), ErrSaleAlreadyCancelled)
+	assertEq(t, f.stockOf(t, f.HubB, f.V1), 2)
+
+	code, _ = f.do(t, http.MethodPost, "/api/stock/sales/nope/cancel", f.Admin, map[string]any{"reason": "x"})
+	assertEq(t, code, 404)
+}
