@@ -11,7 +11,7 @@ const root = new URL("../../../", import.meta.url).pathname;
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 
 test("scanning an item twice keeps its +/-, typed quantity and remove working", { skip: !JSDOM && "jsdom not installed" }, async () => {
-  const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", pretendToBeVisual: true });
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/_/", runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
   w.eval(fs.readFileSync(root + "ui/public/libs/shablon/shablon.iife.js", "utf8"));
   for (const k of ["t", "store", "watch"]) globalThis[k] = w[k];
@@ -63,5 +63,36 @@ test("scanning an item twice keeps its +/-, typed quantity and remove working", 
   await tick();
   assert.equal(el.querySelectorAll(".ps-line").length, 0);
   assert.deepEqual(last, []);
+  dom.window.close();
+});
+
+test("stock that can't be loaded is unknown, not 0, and is asked for again", { skip: !JSDOM && "jsdom not installed" }, async () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/_/", runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.eval(fs.readFileSync(root + "ui/public/libs/shablon/shablon.iife.js", "utf8"));
+  for (const k of ["t", "store", "watch", "document", "HTMLElement", "Node", "MutationObserver", "Event", "navigator", "localStorage"]) {
+    Object.defineProperty(globalThis, k, { value: w[k], configurable: true, writable: true });
+  }
+  let calls = 0;
+  globalThis.app = {
+    store: {}, toasts: { error() {}, success() {} },
+    pb: { collection: () => ({ getFullList: async () => { if (++calls === 1) throw new Error("no network"); return [{ variant: "v1", quantity: 2 }]; } }) },
+  };
+  const { linePicker } = await import("../files/lib/linePicker.js");
+  let last = null;
+  const el = linePicker({ hubId: "h1", onChange: (l) => (last = l), withPrice: true, capToAvailable: true });
+  w.document.body.appendChild(el);
+  await tick();
+  el.add({ id: "v1", code: "TSH000101", price: 1000, expand: { product: { name: "Tee" } } });
+  el.add({ id: "v1", code: "TSH000101", price: 1000, expand: { product: { name: "Tee" } } });
+  el.add({ id: "v1", code: "TSH000101", price: 1000, expand: { product: { name: "Tee" } } });
+  await tick();
+  assert.deepEqual(last, [{ variant: "v1", quantity: 3 }], "can be saved while the stock is unknown");
+  assert.ok(!el.querySelector(".ps-qty.invalid"));
+  assert.ok(el.querySelector(".ps-line-main").textContent.includes("–"));
+  await tick(1700);
+  assert.equal(calls, 2);
+  assert.deepEqual(last, [], "3 of 2 in stock, once the number is known");
+  assert.ok(el.querySelector(".ps-qty.invalid"));
   dom.window.close();
 });

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { GROUPS, visibleGroups, tabItems, isCurrent, quickColumns } from "../files/lib/navmodel.js";
+import { GROUPS, visibleGroups, tabItems, isCurrent, quickColumns, moreGroups, currentEntry } from "../files/lib/navmodel.js";
 import { installMode, scopePath } from "../files/lib/pwa.js";
 import en from "../files/i18n/en.js";
 import ar from "../files/i18n/ar.js";
@@ -102,4 +102,35 @@ test("quick actions never leave one tile alone on the last row", () => {
   const cols = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [n, quickColumns(n)]));
   assert.deepEqual(cols, { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 3, 7: 4, 8: 4, 9: 3, 10: 5, 11: 3, 12: 3 });
   for (let n = 2; n <= 12; n++) assert.notEqual(n % quickColumns(n), 1, `n=${n}`);
+});
+
+test("the More sheet has every page that is not a tab, once", () => {
+  for (const can of [none, all, { ...none, sell: true }, { ...none, stockIn: true, editProducts: true, transfer: true }]) {
+    const shown = [...tabItems(can).map((i) => i.href), ...hrefs(moreGroups(can))].sort();
+    assert.deepEqual(shown, hrefs(visibleGroups(can)).sort());
+    for (const g of moreGroups(can)) assert.ok(en[g.key] && ar[g.key], g.key);
+  }
+});
+
+test("the breadcrumb knows the group of each page", () => {
+  for (const g of GROUPS) {
+    for (const [href] of g.items) assert.equal(currentEntry(href).group, g.key, href);
+  }
+  assert.equal(currentEntry("#/collections"), null);
+});
+
+test("files saved for a start without a network exist", () => {
+  const sw = readFileSync(new URL("../files/sw.js", import.meta.url), "utf8");
+  const list = [...sw.match(/const SHELL = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(list.length > 5);
+  for (const f of list) assert.ok(existsSync(new URL("../files/" + f, import.meta.url)), f);
+});
+
+test("install screenshots exist with the sizes the manifest gives", () => {
+  const { screenshots } = JSON.parse(readFileSync(new URL("../files/manifest.json", import.meta.url), "utf8"));
+  assert.deepEqual([...new Set(screenshots.map((s) => s.form_factor))].sort(), ["narrow", "wide"]);
+  for (const s of screenshots) {
+    const png = readFileSync(new URL("../files/" + s.src, import.meta.url));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, s.sizes, s.src);
+  }
 });

@@ -1,6 +1,7 @@
-// A modal panel: a bottom sheet on phones, a centered dialog on bigger screens.
+// A modal panel: a bottom sheet on phones, a centered dialog on bigger screens (or a panel at the side
+// of the screen with className "ps-side").
 //
-//   const close = openSheet({ title: () => "Scan", body: (close) => node, onClose, className });
+//   const close = openSheet({ title: () => "Scan", desc: () => "...", body: (close) => node, foot: (close) => node, onClose, className });
 //
 // Built on <dialog> (focus trap, Esc to close, top layer). Tapping the backdrop closes it.
 import { tr } from "./i18n.js";
@@ -8,7 +9,8 @@ import { tr } from "./i18n.js";
 // On touch screens an open sheet adds a history step, so the phone's Back button closes the sheet
 // instead of leaving the page, as in a native app.
 const backCloses = () => !!globalThis.matchMedia?.("(pointer: coarse)").matches && typeof history !== "undefined";
-const phoneSheet = () => !!globalThis.matchMedia?.("(max-width: 640px)").matches
+const phoneMedia = () => !!globalThis.matchMedia?.("(max-width: 640px)").matches;
+const phoneSheet = () => phoneMedia()
   && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // a PocketBase dialog (such as a delete confirm) open on top: Back is for that dialog, which closes
@@ -32,7 +34,7 @@ function watchStaleSteps() {
 }
 watchStaleSteps(); // at start: a reload keeps the step of a sheet that was open
 
-export function openSheet({ title, body, onClose, className = "" }) {
+export function openSheet({ title, desc, body, foot, onClose, className = "" }) {
   watchStaleSteps();
   let closed = false;
   let dlg;
@@ -50,12 +52,14 @@ export function openSheet({ title, body, onClose, className = "" }) {
     openSteps--;
     close();
   };
+  const onLeave = () => { if (window.location.hash !== sheetHash) close(); };
   // close(event?): when called from a click on an in-app link, the link is followed after the
   // history step is taken back, so Back later returns to this page and not to a closed sheet
   const close = (ev) => {
     if (closed) return;
     closed = true;
     window.removeEventListener("popstate", onPop);
+    window.removeEventListener("hashchange", onLeave);
     if (pushed) openSteps--;
     try { onClose?.(); } catch (err) { console.warn(err); }
     const finish = () => {
@@ -81,10 +85,11 @@ export function openSheet({ title, body, onClose, className = "" }) {
   const head = t.div(
     { className: "ps-sheet-head" },
     t.span({ className: "ps-sheet-grip", ariaHidden: true }),
-    t.h6({ className: "ps-sheet-title" }, title),
-    t.button({ type: "button", className: "btn sm transparent circle ps-sheet-close", title: () => tr("common.close"), "aria-label": () => tr("common.close"), onclick: () => close() }, t.i({ className: "ri-close-line", ariaHidden: true })),
+    t.div({ className: "ps-sheet-titles" }, t.h2({ className: "ps-sheet-title" }, title), desc ? t.p({ className: "ps-sheet-desc" }, desc) : ""),
+    t.button({ type: "button", className: "ps-round ps-sheet-close", title: () => tr("common.close"), "aria-label": () => tr("common.close"), onclick: () => close() }, t.i({ className: "ri-close-line", ariaHidden: true })),
   );
-  dlg = t.dialog({ className: "ps-sheet " + className, "aria-label": title }, head, t.div({ className: "ps-sheet-body" }, body(close)));
+  dlg = t.dialog({ className: "ps-sheet " + className, "aria-label": title }, head, t.div({ className: "ps-sheet-body" }, body(close)),
+    foot ? t.div({ className: "ps-sheet-foot" }, foot(close)) : "");
   dragToClose(dlg, head, close);
   dlg.addEventListener("close", () => close());
   dlg.addEventListener("cancel", (e) => { if (!closed) { e.preventDefault(); close(); } }); // Esc slides it down too
@@ -96,6 +101,8 @@ export function openSheet({ title, body, onClose, className = "" }) {
     pushed = true;
     openSteps++;
     window.addEventListener("popstate", onPop);
+  } else if (typeof window !== "undefined") {
+    window.addEventListener("hashchange", onLeave); // a mouse screen: another page opened under the sheet
   }
   return close;
 }
@@ -152,9 +159,10 @@ function dragToClose(dlg, head, close) {
 // A screen inside a page, such as a form over its list, behaves like its own screen: it opens at the
 // top, the phone's Back returns to the list (touch screens), and the list comes back where it was.
 //   const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => (data.mode = "list") });
+//   (over: () => true while the form floats over the list, which then stays where it is)
 //   screen.restore() // after a list reload, to put the scroll position back again
 //   screen.alive()   // false once the page was left
-export function innerScreen({ isOpen, onBack }) {
+export function innerScreen({ isOpen, onBack, over }) {
   let pushed = false;
   let dead = false;
   let saved = [0, 0];
@@ -194,7 +202,7 @@ export function innerScreen({ isOpen, onBack }) {
     wasOpen = open;
     if (open) {
       saved = scrollers().map((el) => el?.scrollTop || 0);
-      scrollers().forEach((el) => { if (el) el.scrollTop = 0; });
+      if (!over?.()) scrollers().forEach((el) => { if (el) el.scrollTop = 0; });
       if (backCloses() && !pushed) {
         history.pushState({ ...(history.state || {}), psForm: 1 }, "");
         pushed = true;
@@ -210,4 +218,32 @@ export function innerScreen({ isOpen, onBack }) {
     }
   });
   return { restore, alive: () => !dead };
+}
+
+// A form over its list, used with innerScreen: a panel at the side of the screen on wide screens, and a
+// page of its own on phones (the page header then shows the title and the way back).
+export function drawer({ title, desc, onClose, body, foot, onSubmit }) {
+  const opener = document.activeElement;
+  const onKey = (e) => { if (e.key === "Escape" && !pbDialogOpen() && !document.querySelector("dialog[open]")) onClose(); };
+  return t.div(
+    {
+      className: "ps-drawer",
+      onmount: (el) => {
+        document.addEventListener("keydown", onKey);
+        if (!phoneMedia()) el.querySelector(".ps-drawer-body input")?.focus({ preventScroll: true });
+      },
+      onunmount: () => {
+        document.removeEventListener("keydown", onKey);
+        if (opener?.isConnected) opener.focus?.({ preventScroll: true });
+      },
+      onclick: (e) => { if (e.target === e.currentTarget) onClose(); },
+    },
+    t.form(
+      { className: "ps-form ps-drawer-panel", autocomplete: "off", "aria-label": title, onsubmit: (e) => { e.preventDefault(); onSubmit(); } },
+      t.div({ className: "ps-sheet-head" },
+        t.div({ className: "ps-sheet-titles" }, t.h2({ className: "ps-sheet-title" }, title), desc ? t.p({ className: "ps-sheet-desc" }, desc) : ""),
+        t.button({ type: "button", className: "ps-round", title: () => tr("common.close"), "aria-label": () => tr("common.close"), onclick: () => onClose() }, t.i({ className: "ri-close-line", ariaHidden: true }))),
+      t.div({ className: "ps-drawer-body" }, body),
+      t.div({ className: "ps-actions" }, foot)),
+  );
 }

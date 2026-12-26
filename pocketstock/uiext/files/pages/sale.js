@@ -1,12 +1,14 @@
-import { tr, errorText } from "../lib/i18n.js";
-import { pageHeader } from "../lib/ui.js";
+import { errorText, tr } from "../lib/i18n.js";
+import { badge, errorBox, icon, moneyText, notAllowed, pageHeader, panel, segmented } from "../lib/ui.js";
 import { postMultipart } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
 import { loadHubs, field, optionalField } from "../lib/historyView.js";
 import { computeTotals, formatMoney, parseMoney } from "../lib/money.js";
+import { saleLines } from "../lib/pickerlogic.js";
 import { optionalPhone, receiptProblem, RECEIPT_TYPES, discountValue } from "../lib/salelogic.js";
 import { prepareReceipt } from "../lib/receiptImage.js";
+import { takeHandOff } from "../lib/handoff.js";
 
 export function pageSale() {
   app.store.title = tr("app.name");
@@ -30,16 +32,19 @@ export function pageSale() {
   const dvalue = () => discountValue(data.dtype, data.dtext, parseMoney);
   function totals() {
     const prices = {};
-    for (const l of data.priced) prices[l.variant] = l.price;
+    const list = {};
+    for (const l of data.priced) { prices[l.variant] = l.price; list[l.variant] = l.list; }
+    const floor = isAdmin() ? null : list; // administrators can sell at any price
     const v = dvalue();
-    if (v === null) return { ...computeTotals(data.priced, prices, "none", 0, data.maxPct), error: "invalid_input" };
-    return computeTotals(data.priced, prices, data.dtype, v, data.maxPct);
+    if (v === null) return { ...computeTotals(data.priced, prices, "none", 0, data.maxPct, floor), error: "invalid_input" };
+    return computeTotals(data.priced, prices, data.dtype, v, data.maxPct, floor);
   }
   const discountError = () => {
     const e = totals().error;
-    if (!e) return "";
+    if (!e || e === "price_too_low") return "";
     return e === "discount_too_high" ? tr("err.discount_too_high", { max_percent: data.maxPct }) : tr("err.invalid_input");
   };
+  const priceError = () => (totals().error === "price_too_low" ? tr("err.price_too_low", { max_percent: data.maxPct }) : "");
   const phoneOk = () => optionalPhone(data.phone);
   const canSave = () => !data.saving && !data.fileBusy && data.lines.length > 0 && !!data.hub && phoneOk() && !totals().error;
 
@@ -75,15 +80,18 @@ export function pageSale() {
     data.file = f;
     if (f) data.preview = URL.createObjectURL(f);
   }
-  function resetForm() {
-    data.name = "";
-    data.phone = "";
+  function removePhoto() {
     fileSeq++;
     data.fileBusy = false;
     data.file = null;
     data.fileError = "";
     clearPreview();
     if (fileInput) fileInput.value = "";
+  }
+  function resetForm() {
+    data.name = "";
+    data.phone = "";
+    removePhoto();
     data.dtype = "none";
     data.dtext = "";
     picker.reset();
@@ -98,6 +106,8 @@ export function pageSale() {
     } catch (err) {
       data.error = errorText(err);
     }
+    const scanned = takeHandOff("sale"); // "Sell this item" on the scan page
+    if (scanned) picker.add(scanned);
     try {
       const s = await app.pb.collection("stock_settings").getFirstListItem("", { requestKey: null });
       data.currency = s.currency || "";
@@ -112,7 +122,7 @@ export function pageSale() {
     data.saving = true;
     try {
       const payload = {
-        hub: data.hub, client_name: data.name.trim(), client_phone: data.phone.trim(), lines: data.lines,
+        hub: data.hub, client_name: data.name.trim(), client_phone: data.phone.trim(), lines: saleLines(data.priced),
         discount_type: data.dtype, discount_value: dvalue(),
       };
       const sale = await postMultipart("/api/stock/sales", payload, { receipt: data.file });
@@ -126,83 +136,73 @@ export function pageSale() {
     data.saving = false;
   }
 
-  const hubField = () =>
-    isAdmin()
-      ? field("stock.hub", t.select({ onchange: (e) => { data.hub = e.target.value; picker.setHub(data.hub); } }, () => active().map((h) => t.option({ value: h.id, selected: () => data.hub === h.id }, h.name))))
-      : t.p({ className: "txt-hint" }, () => tr("stockin.into", { hub: hubName() }));
+  // administrators choose the hub; everyone else sells from their own
+  const hubChoice = () => (isAdmin()
+    ? t.label({ className: "ps-inline-select" }, t.span({}, () => tr("sale.from")),
+        t.select({ onchange: (e) => { data.hub = e.target.value; picker.setHub(data.hub); } }, () => active().map((h) => t.option({ value: h.id, selected: () => data.hub === h.id }, h.name))))
+    : () => (hubName() ? badge(hubName(), "lime", { icon: "ri-store-2-line" }) : ""));
 
-  const discountInput = () =>
+  const discountInput = () => t.div({ className: "ps-discount" },
     t.input({
-      type: "text", inputMode: () => (data.dtype === "amount" ? "decimal" : "numeric"), disabled: () => data.dtype === "none",
-      "aria-label": () => tr("sale.discount_value"),
-      placeholder: () => (data.dtype === "percent" ? "%" : data.dtype === "amount" ? data.currency : ""),
-      value: () => data.dtext, oninput: (e) => (data.dtext = e.target.value),
-    });
+      type: "text", inputMode: data.dtype === "amount" ? "decimal" : "numeric", "aria-label": () => tr("sale.discount_value"),
+      placeholder: data.dtype === "percent" ? "%" : data.currency, value: () => data.dtext, oninput: (e) => (data.dtext = e.target.value),
+    }),
+    t.small({ className: "ps-quiet" }, () => tr("sale.max_discount", { max_percent: data.maxPct })));
 
   // no `capture`: phones offer the camera or the gallery (e.g. a payment screenshot)
-  fileInput = t.input({ type: "file", className: "ps-file-hidden", accept: RECEIPT_TYPES.join(","), onchange: onFile });
-  function removePhoto() {
-    fileSeq++;
-    data.fileBusy = false;
-    data.file = null;
-    data.fileError = "";
-    clearPreview();
-    if (fileInput) fileInput.value = "";
-  }
-  const section = (icon, key) => t.div({ className: "ps-section-title" }, t.i({ className: icon, ariaHidden: true }), t.span({}, () => tr(key)));
+  fileInput = t.input({ type: "file", className: "ps-file-hidden", tabIndex: -1, ariaHidden: true, accept: RECEIPT_TYPES.join(","), onchange: onFile });
+
+  const receipt = () => (data.preview
+    ? t.div({ className: "ps-photo" },
+        t.img({ className: "ps-photo-img", src: data.preview, alt: () => tr("sale.receipt") }),
+        t.span({ className: "ps-row-main" }, t.span({}, () => tr("sale.photo_ready"))),
+        t.button({ type: "button", className: "btn sm transparent danger", onclick: removePhoto }, t.span({ className: "txt" }, () => tr("sale.remove_photo"))))
+    : t.button({ type: "button", className: () => "ps-photo-pick" + (data.fileBusy ? " is-busy" : ""), disabled: () => data.fileBusy, onclick: () => fileInput.click() },
+        t.i({ className: () => (data.fileBusy ? "ri-loader-4-line" : "ri-camera-line"), ariaHidden: true }),
+        t.span({}, () => tr(data.fileBusy ? "sale.receipt_processing" : "sale.add_photo"))));
 
   function form() {
     return t.form(
-      { className: "ps-form", onsubmit: (e) => { e.preventDefault(); submit(); } },
-      hubField,
-      section("ri-shopping-basket-2-line", "sale.section_items"),
-      picker,
-      section("ri-user-3-line", "sale.section_client"),
-      t.div({ className: "ps-row2" },
-      optionalField("sale.client_name", t.input({ type: "text", autocomplete: "off", value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
-      optionalField(
-        "sale.client_phone",
-        t.input({ type: "tel", autocomplete: "off", className: () => (data.phone && !phoneOk() ? "invalid" : ""), value: () => data.phone, oninput: (e) => (data.phone = e.target.value) }),
-        () => (data.phone && !phoneOk() ? t.small({ className: "txt-danger" }, tr("sale.err_phone")) : ""),
-      )),
-      optionalField(
-        "sale.receipt",
-        fileInput,
-        () => (data.preview
-          ? t.div({ className: "ps-photo" },
-              t.img({ className: "ps-receipt-preview", src: data.preview, alt: () => tr("sale.receipt") }),
-              t.button({ type: "button", className: "btn sm transparent danger", onclick: removePhoto }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("sale.remove_photo"))))
-          : t.button({ type: "button", className: () => "ps-photo-pick" + (data.fileBusy ? " is-busy" : ""), disabled: () => data.fileBusy, onclick: () => fileInput.click() },
-              t.i({ className: () => (data.fileBusy ? "ri-loader-4-line" : "ri-camera-line"), ariaHidden: true }),
-              t.span({}, () => tr(data.fileBusy ? "sale.receipt_processing" : "sale.add_photo")))),
-        () => (data.fileError ? t.small({ className: "txt-danger", role: "alert" }, data.fileError) : ""),
-      ),
-      section("ri-wallet-3-line", "sale.section_payment"),
-      field(
-        "sale.discount",
-        t.div(
-          { className: "ps-discount" },
-          t.select(
-            { "aria-label": () => tr("sale.discount"), onchange: (e) => { data.dtype = e.target.value; data.dtext = ""; } },
-            ["none", "percent", "amount"].map((k) => t.option({ value: k, selected: () => data.dtype === k }, () => tr("sale.discount_" + k))),
+      { className: "ps-form ps-cols", onsubmit: (e) => { e.preventDefault(); submit(); } },
+      t.div({ className: "ps-col" },
+        panel(() => tr("sale.section_items"), { aside: hubChoice() }, picker,
+          () => (priceError() ? t.small({ className: "txt-danger", role: "alert" }, priceError()) : "")),
+        panel(() => tr("sale.section_client"), {}, t.div({ className: "ps-row2" },
+          optionalField("sale.client_name", t.input({ type: "text", autocomplete: "off", value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
+          optionalField(
+            "sale.client_phone",
+            t.input({ type: "tel", autocomplete: "off", dir: "ltr", className: () => (data.phone && !phoneOk() ? "invalid" : ""), value: () => data.phone, oninput: (e) => (data.phone = e.target.value) }),
+            () => (data.phone && !phoneOk() ? t.small({ className: "txt-danger" }, tr("sale.err_phone")) : ""),
+          )))),
+      t.div({ className: "ps-side-col" },
+        panel(() => tr("sale.section_payment"), {},
+          field(
+            "sale.discount",
+            segmented(
+              ["none", "percent", "amount"].map((k) => [k, () => tr("sale.type_" + k)]),
+              { value: () => data.dtype, onChange: (k) => { data.dtype = k; data.dtext = ""; }, label: () => tr("sale.discount"), className: "is-full" },
+            ),
+            () => (data.dtype === "none" ? "" : discountInput()),
+            () => (discountError() ? t.small({ className: "txt-danger", role: "alert" }, discountError()) : ""),
           ),
-          discountInput(),
-        ),
-        () => (data.dtype === "percent" ? t.small({ className: "txt-hint" }, tr("sale.max_discount", { max_percent: data.maxPct })) : ""),
-        () => (discountError() ? t.small({ className: "txt-danger", role: "alert" }, discountError()) : ""),
-      ),
-      t.div(
-        { className: "ps-totals" },
-        t.div({}, t.span({}, () => tr("sale.subtotal")), t.span({ className: "ps-num" }, () => money(totals().subtotal))),
-        () => (totals().discount ? t.div({}, t.span({}, () => tr("sale.discount_amount")), t.span({ className: "ps-num", dir: "ltr" }, () => "-" + money(totals().discount))) : ""),
-        t.div({ className: "ps-total" }, t.strong({}, () => tr("sale.total")), t.strong({ className: "ps-num" }, () => money(totals().total))),
-      ),
-      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
-      () => (data.last ? t.p({ className: "txt-hint" }, data.last) : ""),
-      t.div(
-        { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => !canSave() }, t.i({ className: "ri-check-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("sale.submit") + (data.lines.length && !totals().error ? " · " + money(totals().total) : ""))),
-      ),
+          optionalField(
+            "sale.receipt",
+            fileInput,
+            receipt,
+            () => (data.fileError ? t.small({ className: "txt-danger", role: "alert" }, data.fileError) : ""),
+          ),
+          t.div(
+            { className: "ps-totals" },
+            t.div({}, t.span({}, () => tr("sale.subtotal")), t.span({ className: "ps-num" }, () => money(totals().subtotal))),
+            () => (totals().discount ? t.div({}, t.span({}, () => tr("sale.discount_amount")), t.span({ className: "ps-num", dir: "ltr" }, () => "−" + money(totals().discount))) : ""),
+            t.div({ className: "ps-total" }, t.span({}, () => tr("sale.total")), t.strong({ className: "ps-num" }, () => moneyText(money(totals().total), data.currency))),
+          ),
+          errorBox(() => data.error),
+          () => (data.last ? t.p({ className: "ps-note" }, icon("ri-check-line"), t.span({}, data.last)) : "")),
+        t.div(
+          { className: "ps-actions" },
+          t.button({ type: "submit", className: () => "btn lg" + (data.saving ? " loading" : ""), disabled: () => !canSave() }, icon("ri-check-line"), t.span({ className: "txt" }, () => tr("sale.submit") + (data.lines.length && !totals().error ? " · " + money(totals().total) : ""))),
+        )),
     );
   }
 
@@ -212,7 +212,7 @@ export function pageSale() {
     t.div(
       { className: "page-content" },
       pageHeader("nav.sale"),
-      () => (can.sell ? form() : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
+      () => (can.sell ? form() : notAllowed()),
     ),
   );
 }

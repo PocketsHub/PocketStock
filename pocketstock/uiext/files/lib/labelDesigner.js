@@ -1,7 +1,8 @@
 // Barcode label designer: live preview, options (format, size, texts, color, bar height), copies,
 // print (label printer roll or A4 sheet) and download (PDF of the whole job, or one label as SVG / PNG). Options are remembered per device.
 //
-//   labelDesigner({ items })        -> element (items: store array of labelItem(), copies editable)
+//   labelDesigner({ items, below }) -> element (items: store array of labelItem(), copies editable;
+//                                      below: optional node shown under the preview)
 //   openLabelDesigner(items, title) -> opens it in a sheet
 import { tr } from "./i18n.js";
 import { openSheet } from "./sheet.js";
@@ -130,7 +131,7 @@ export function printLabels(items, rawPrefs) {
 }
 
 // items: an array, or a function returning the current array (when the caller replaces it)
-export function labelDesigner({ items: itemsArg, showCopies = true }) {
+export function labelDesigner({ items: itemsArg, showCopies = true, below = null }) {
   const list = () => (typeof itemsArg === "function" ? itemsArg() : itemsArg);
   const d = store({ prefs: loadPrefs(), current: 0, busy: false, pdfBusy: false });
   const setPref = (k, v) => {
@@ -193,8 +194,10 @@ export function labelDesigner({ items: itemsArg, showCopies = true }) {
   return t.div(
     { className: "ps-designer" },
     // preview
+    t.div({ className: "ps-designer-main" },
     t.div(
       { className: "ps-designer-preview" },
+      t.h2({ className: "ps-designer-title" }, () => tr("labels.preview")),
       t.div({ className: "ps-paper" },
         () => (cur()
           ? t.img({ className: "ps-label-img", alt: () => tr("labels.preview_alt", { code: cur().code }), src: () => svgURL(preview()), style: () => `aspect-ratio: ${d.prefs.width} / ${d.prefs.height}` })
@@ -207,9 +210,11 @@ export function labelDesigner({ items: itemsArg, showCopies = true }) {
             t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("labels.next"), disabled: () => d.current >= list().length - 1, onclick: () => d.current++ }, t.i({ className: "ri-arrow-right-s-line", ariaHidden: true })))
         : ""),
     ),
+    below || ""),
     // options
     t.div(
       { className: "ps-designer-options" },
+      t.h2({ className: "ps-designer-title" }, () => tr("labels.label")),
       opt(() => tr("labels.format"),
         () => seg("format", [
           ["code128", tr("labels.format_code128")],
@@ -254,7 +259,7 @@ export function labelDesigner({ items: itemsArg, showCopies = true }) {
       t.div(
         { className: "ps-designer-actions" },
         t.button({ type: "button", className: "btn expanded", disabled: () => !count().ok, onclick: () => printLabels(list(), d.prefs) },
-          t.i({ className: "ri-printer-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("labels.print", { n: count().n }))),
+          t.i({ className: "ri-printer-line", ariaHidden: true }), t.span({ className: "txt" }, () => (count().n > 1 ? tr("labels.print", { n: count().n }) : tr("labels.print_label")))),
         t.div({ className: "ps-designer-dl" },
           t.button({ type: "button", className: () => "btn secondary" + (d.pdfBusy ? " loading" : ""), disabled: () => !count().ok || d.pdfBusy, onclick: downloadPdf, title: () => tr("labels.pdf_hint") }, t.i({ className: "ri-file-pdf-2-line", ariaHidden: true }), t.span({ className: "txt" }, "PDF")),
           t.button({ type: "button", className: "btn secondary", disabled: () => !cur(), onclick: downloadSvg }, t.i({ className: "ri-download-2-line", ariaHidden: true }), t.span({ className: "txt" }, "SVG")),

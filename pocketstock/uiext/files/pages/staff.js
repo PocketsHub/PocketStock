@@ -1,8 +1,8 @@
 import { tr, errorText, getLang } from "../lib/i18n.js";
-import { pageHeader } from "../lib/ui.js";
-import { innerScreen } from "../lib/sheet.js";
+import { activeBadge, avatar, badge, errorBox, icon, isPhone, loadingRow, notAllowed, pageHeader, toggle } from "../lib/ui.js";
+import { drawer, innerScreen } from "../lib/sheet.js";
 import { can, loadHub } from "../lib/nav.js";
-import { field, loadHubs } from "../lib/historyView.js";
+import { field, optionalField, loadHubs } from "../lib/historyView.js";
 import { validateStaff } from "../lib/adminlogic.js";
 
 const ROLES = ["admin", "stock_keeper", "seller"];
@@ -25,7 +25,8 @@ export function pageStaff() {
     data.loading = false;
   }
 
-  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: () => { data.mode = "list"; } });
+  const back = () => { data.mode = "list"; };
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: back, over: () => !isPhone() });
 
   // each opened form gets a number, so a save that answers late only touches the form it came from
   let formSeq = 0;
@@ -109,91 +110,83 @@ export function pageStaff() {
   }
   const isSelf = () => app.pb.authStore.record?.id === data.id;
 
-  const roleText = (s) => (s.roles || []).map((r) => tr("role." + r)).join(", ");
+  const roleText = (s) => (s.roles || []).map((r) => tr("role." + r)).join(tr("common.comma") + " ");
+  const TONE = { admin: "lime", seller: "info", stock_keeper: "" };
+
+  const phoneList = () => t.ul({ className: "ps-rows is-card" }, data.items.map((s) => t.li({ rid: s.id },
+    t.button({ type: "button", className: "ps-row", onclick: () => openForm(s) },
+      avatar(s.name || s.username, "is-large"),
+      t.span({ className: "ps-row-main" }, t.strong({}, s.name), t.span({ className: "ps-row-sub" }, () => [roleText(s), hubName(s.hub)].filter(Boolean).join(" · "))),
+      s.active ? "" : badge(() => tr("common.inactive")),
+      icon("ri-arrow-right-s-line ps-row-more")))));
+
+  const table = () => t.div({ className: "ps-table-wrap is-framed" }, t.table(
+    { className: "ps-table is-clickable" },
+    t.thead({}, t.tr({}, ["staff.name", "staff.roles", "staff.hub", "hubs.status"].map((k) => t.th({}, () => tr(k))), t.th({}))),
+    t.tbody({}, data.items.map((s) => t.tr({ rid: s.id, onclick: () => openForm(s) },
+      t.td({ className: "ps-cell-title" }, t.span({ className: "ps-item" }, avatar(s.name || s.username, "is-large"), t.span({ className: "ps-row-main" }, t.strong({}, s.name), t.span({ className: "ps-row-sub" }, s.username)))),
+      t.td({}, t.span({ className: "ps-badges" }, () => (s.roles || []).map((r) => badge(tr("role." + r), TONE[r])))),
+      t.td({}, hubName(s.hub) || t.span({ className: "ps-quiet" }, () => tr("staff.no_hub"))),
+      t.td({}, activeBadge(s.active)),
+      t.td({ className: "ps-cell-actions" }, t.button({ type: "button", className: "ps-round is-plain", title: () => tr("common.edit"), "aria-label": () => tr("common.edit"), onclick: (e) => { e.stopPropagation(); openForm(s); } }, icon("ri-pencil-line"))))))));
 
   function listView() {
-    return t.div(
-      { className: "ps-table-wrap" },
-      () => (data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : ""),
-      () =>
-        data.items.length
-          ? t.table(
-              { className: "table ps-table ps-cards" },
-              t.thead({}, t.tr({}, t.th({}, () => tr("staff.name")), t.th({}, () => tr("staff.username")), t.th({}, () => tr("staff.roles")), t.th({}, () => tr("staff.hub")), t.th({}, () => tr("hubs.status")), t.th({}))),
-              t.tbody(
-                {},
-                data.items.map((s) =>
-                  t.tr(
-                    { rid: s.id, className: s.active ? "" : "faded" },
-                    t.td({ className: "ps-cell-title" }, s.name),
-                    t.td({ className: "txt-code", "html-data-label": () => tr("staff.username") }, s.username),
-                    t.td({ "html-data-label": () => tr("staff.roles") }, () => roleText(s)),
-                    t.td({ "html-data-label": () => tr("staff.hub") }, hubName(s.hub) || "-"),
-                    t.td({ "html-data-label": () => tr("hubs.status") }, () => (s.active ? tr("common.active") : tr("common.inactive"))),
-                    t.td({ className: "ps-cell-actions" }, t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("common.edit"), onclick: () => openForm(s) }, t.i({ className: "ri-edit-line" }))),
-                  ),
-                ),
-              ),
-            )
-          : "",
-    );
+    if (!data.items.length) return data.loading ? loadingRow() : "";
+    return isPhone() ? phoneList() : table();
   }
 
-  const check = (id, label, checked, onchange) =>
-    t.div({ className: "field" }, t.input({ id, type: "checkbox", className: "switch", checked, onchange }), t.label({ htmlFor: id }, label));
+  const input = (key, get, set, extra = {}) => t.input({ type: "text", "aria-label": () => tr(key), value: get, oninput: (e) => set(e.target.value), ...extra });
+  const formTitle = () => (data.isNew ? tr("staff.new") : data.name.trim() || data.username);
 
-  function formView() {
-    return t.form(
-      { className: "ps-form", autocomplete: "off", onsubmit: (e) => { e.preventDefault(); save(); } },
-      field("staff.name", t.input({ type: "text", required: true, value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
-      field("staff.username", t.input({ type: "text", required: true, autocapitalize: "none", value: () => data.username, oninput: (e) => (data.username = e.target.value) })),
-      field("staff.email", t.input({ type: "email", value: () => data.email, oninput: (e) => (data.email = e.target.value) })),
-      () => (data.isNew ? "" : check("ps-st-reset", () => tr("staff.reset_password"), () => data.resetPassword, (e) => (data.resetPassword = e.target.checked))),
-      () =>
-        data.isNew || data.resetPassword
-          ? t.div(
-              {},
-              field("staff.password", t.input({ type: "password", autocomplete: "new-password", value: () => data.password, oninput: (e) => (data.password = e.target.value) })),
-              field("staff.password_confirm", t.input({ type: "password", autocomplete: "new-password", value: () => data.passwordConfirm, oninput: (e) => (data.passwordConfirm = e.target.value) })),
-            )
-          : "",
-      t.div(
-        { className: "ps-roles" },
-        t.h6({}, () => tr("staff.roles")),
-        ROLES.map((r) => check("ps-role-" + r, () => tr("role." + r), () => data.roles.includes(r), (e) => toggleRole(r, e.target.checked))),
-      ),
-      field(
-        "staff.hub",
-        t.select(
-          { value: () => data.hub, onchange: (e) => (data.hub = e.target.value) },
+  const formView = () => drawer({
+    title: formTitle,
+    desc: () => (data.isNew ? tr("staff.new_hint") : data.username),
+    onClose: back,
+    onSubmit: save,
+    body: [
+      errorBox(() => data.error),
+      field("staff.name", input("staff.name", () => data.name, (v) => (data.name = v), { required: true })),
+      field("staff.username", input("staff.username", () => data.username, (v) => (data.username = v), { required: true, autocapitalize: "none", dir: "ltr" })),
+      optionalField("staff.email", input("staff.email", () => data.email, (v) => (data.email = v), { type: "email", dir: "ltr" })),
+      () => (data.isNew ? "" : toggle({ id: "ps-st-reset", checked: () => data.resetPassword, onChange: (on) => (data.resetPassword = on), label: () => tr("staff.reset_password") })),
+      () => (data.isNew || data.resetPassword
+        ? t.div({ className: "ps-row2" },
+            field("staff.password", input("staff.password", () => data.password, (v) => (data.password = v), { type: "password", autocomplete: "new-password" })),
+            field("staff.password_confirm", input("staff.password_confirm", () => data.passwordConfirm, (v) => (data.passwordConfirm = v), { type: "password", autocomplete: "new-password" })))
+        : ""),
+      t.fieldset({ className: "ps-roles" },
+        t.legend({}, () => tr("staff.roles")),
+        ROLES.map((r) => t.label({ className: "ps-check" },
+          t.input({ type: "checkbox", checked: () => data.roles.includes(r), onchange: (e) => toggleRole(r, e.target.checked) }),
+          t.span({ className: "ps-toggle-text" }, t.span({}, () => tr("role." + r)), t.small({}, () => tr("role." + r + "_hint")))))),
+      t.div({ className: "ps-row2" },
+        field("staff.hub", t.select(
+          { "aria-label": () => tr("staff.hub"), value: () => data.hub, onchange: (e) => (data.hub = e.target.value) },
           () => [
             t.option({ value: "", selected: () => data.hub === "" }, () => tr("staff.no_hub")),
             ...data.hubs.map((h) => t.option({ value: h.id, selected: () => data.hub === h.id }, h.name + (h.active ? "" : " (" + tr("common.inactive") + ")"))),
-          ],
-        ),
-      ),
-      field(
-        "staff.language",
-        t.select({ value: () => data.language, onchange: (e) => (data.language = e.target.value) }, [
+          ])),
+        field("staff.language", t.select({ "aria-label": () => tr("staff.language"), value: () => data.language, onchange: (e) => (data.language = e.target.value) }, [
           t.option({ value: "ar", selected: () => data.language === "ar" }, "العربية"),
           t.option({ value: "en", selected: () => data.language === "en" }, "English"),
-        ]),
-      ),
-      check("ps-st-active", () => tr("common.active"), () => data.active, (e) => (data.active = e.target.checked)),
-      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
-      t.div(
-        { className: "ps-actions" },
-        () => (data.isNew || isSelf() ? "" : t.button({ type: "button", className: "btn transparent danger", disabled: () => data.saving, onclick: askDelete }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("staff.delete")))),
-        t.button({ type: "button", className: "btn transparent", onclick: () => { data.mode = "list"; } }, () => tr("common.cancel")),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
-      ),
-    );
-  }
+        ]))),
+      toggle({ id: "ps-st-active", checked: () => data.active, onChange: (on) => (data.active = on), label: () => tr("common.active"), hint: () => tr("staff.active_hint") }),
+    ],
+    foot: [
+      () => (data.isNew || isSelf() ? "" : t.button({ type: "button", className: "btn transparent danger ps-start", disabled: () => data.saving, onclick: askDelete }, icon("ri-delete-bin-line"), t.span({ className: "txt" }, () => tr("staff.delete")))),
+      t.button({ type: "button", className: "btn ps-line-btn ps-wide-only", onclick: back }, t.span({ className: "txt" }, () => tr("common.cancel"))),
+      t.button({ type: "submit", className: () => "btn" + (data.saving ? " loading" : ""), disabled: () => data.saving }, icon("ri-check-line"), t.span({ className: "txt" }, () => tr("common.save"))),
+    ],
+  });
 
+  const inForm = () => data.mode === "form";
   function body() {
-    if (!can.manageAdmin) return t.p({ className: "txt-hint" }, () => tr("common.not_allowed"));
+    if (!can.manageAdmin) return notAllowed();
     load();
-    return t.div({}, () => (data.mode === "form" ? formView() : listView()));
+    return [
+      t.div({ hidden: () => inForm() && isPhone(), inert: inForm }, () => listView()),
+      () => (inForm() ? formView() : ""),
+    ];
   }
 
   return t.div(
@@ -202,8 +195,12 @@ export function pageStaff() {
       { className: "page-content" },
       pageHeader(
         "nav.staff",
-        { back: () => (data.mode === "form" ? () => { data.mode = "list"; } : null) },
-        () => (can.manageAdmin && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("staff.new"))) : ""),
+        {
+          back: () => (inForm() && isPhone() ? back : null),
+          title: () => (inForm() && isPhone() ? formTitle() : ""),
+          sub: () => (inForm() && isPhone() ? (data.isNew ? tr("staff.new_hint") : data.username) : ""),
+        },
+        () => (can.manageAdmin && !(inForm() && isPhone()) ? t.button({ type: "button", className: "btn", title: () => tr("staff.new"), onclick: () => openForm(null) }, icon("ri-add-line"), t.span({ className: "txt" }, () => tr("staff.new"))) : ""),
       ),
       body(),
     ),

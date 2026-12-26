@@ -1,15 +1,16 @@
-import { tr, errorText } from "../lib/i18n.js";
-import { pageHeader, emptyState } from "../lib/ui.js";
+import { errorText, tr, trn } from "../lib/i18n.js";
+import { badge, errorBox, icon, isPhone, notAllowed, pageHeader, panel } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { fetchItems, formatDate, actorName, optionalField, loadHubs } from "../lib/historyView.js";
+import { fetchItems, formatWhen, actorName, optionalField, loadHubs, historyPanel, historyRow, unitsText } from "../lib/historyView.js";
+import { countUnits } from "../lib/viewlogic.js";
 
 export function pageStockIn() {
   app.store.title = tr("app.name");
   const data = store({ lines: [], note: "", saving: false, error: "", history: [], items: {}, hubName: "" });
 
-  const picker = linePicker({ hubId: "", onChange: (l) => (data.lines = l) });
+  const picker = linePicker({ hubId: "", stockKey: "picker.in_stock", onChange: (l) => (data.lines = l) });
 
   async function loadHistory() {
     try {
@@ -50,44 +51,40 @@ export function pageStockIn() {
     data.saving = false;
   }
 
+  const units = () => countUnits(data.lines).units;
+
   function form() {
     return t.form(
       { className: "ps-form", onsubmit: (e) => { e.preventDefault(); submit(); } },
-      () => (data.hubName ? t.p({ className: "txt-hint" }, () => tr("stockin.into", { hub: data.hubName })) : ""),
-      picker,
-      optionalField("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
-      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
+      panel(() => tr("stockin.items"), { aside: () => (data.hubName && !isPhone() ? badge(() => tr("stockin.into", { hub: data.hubName }), "lime", { icon: "ri-store-2-line" }) : "") },
+        picker,
+        optionalField("common.note", t.textarea({ rows: 2, placeholder: () => tr("stockin.note_hint"), value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
+        errorBox(() => data.error)),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length }, t.i({ className: "ri-inbox-archive-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("stockin.submit"))),
+        () => (data.lines.length ? t.span({ className: "ps-sum" }, unitsText(data.lines)) : ""),
+        t.button({ type: "submit", className: () => "btn" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length }, icon("ri-check-line"),
+          t.span({ className: "txt" }, () => (isPhone() && units() ? trn("stockin.submit_n", units()) : tr("stockin.submit")))),
       ),
     );
   }
 
-  function historyView() {
-    return t.div(
-      { className: "ps-history" },
-      t.h6({}, () => tr("common.history")),
-      () => (data.history.length ? "" : emptyState("ri-history-line", "common.no_history")),
-      () =>
-        data.history.map((r) =>
-          t.div(
-            { rid: r.id, className: "ps-hist-item" },
-            t.div({ className: "ps-hist-head" }, t.strong({}, formatDate(r.created)), t.span({ className: "txt-hint" }, " · " + actorName(r))),
-            r.note ? t.div({ className: "txt-hint" }, r.note) : "",
-            t.ul({ className: "ps-hist-lines" }, (data.items[r.id] || []).map((s) => t.li({}, s))),
-          ),
-        ),
-    );
-  }
+  const history = () => historyPanel(() => data.history.map((r) => {
+    const lines = data.items[r.id] || [];
+    const n = countUnits(lines).units;
+    return historyRow({
+      id: r.id, title: trn("common.units", n) + tr("common.comma") + " " + trn("common.items", lines.length),
+      meta: formatWhen(r.created) + " · " + actorName(r), note: r.note, pill: "+" + n, tone: "ok", rows: lines,
+    });
+  }));
 
   init();
   return t.div(
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      pageHeader("nav.stockin"),
-      () => (can.stockIn ? t.div({}, form(), historyView()) : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
+      pageHeader("nav.stockin", { sub: () => (isPhone() && data.hubName ? tr("stockin.receiving", { hub: data.hubName }) : "") }),
+      () => (can.stockIn ? t.div({ className: "ps-cols" }, form(), history()) : notAllowed()),
     ),
   );
 }

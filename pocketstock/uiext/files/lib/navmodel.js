@@ -51,6 +51,30 @@ export function visibleGroups(can) {
   return GROUPS.map((g) => ({ key: g.key, items: g.items.filter((i) => i[3](can)).map(toItem) })).filter((g) => g.items.length);
 }
 
+// The menu entry of the current page with its group's key, or null (used by the breadcrumb).
+export function currentEntry(hash) {
+  for (const g of GROUPS) {
+    const i = g.items.find((x) => isCurrent(x[0], hash));
+    if (i) return { group: g.key, ...toItem(i) };
+  }
+  return null;
+}
+
+// The "More" sheet on phones: everything that is not already a tab, with selling and stock together.
+export function moreGroups(can) {
+  const tabs = new Set(tabItems(can).map((i) => i.href));
+  const out = [];
+  for (const g of visibleGroups(can)) {
+    const key = g.key === "nav.group_sell" || g.key === "nav.group_stock" ? "nav.group_work" : g.key;
+    const items = g.items.filter((i) => !tabs.has(i.href));
+    if (!items.length) continue;
+    const same = out.find((x) => x.key === key);
+    if (same) same.items.push(...items);
+    else out.push({ key, items });
+  }
+  return out;
+}
+
 // The phone tab bar: 4 links around the scan button, plus "More".
 // Sellers (and admins) get "New sale"; everyone else gets "Products".
 export function tabItems(can) {

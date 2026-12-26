@@ -1,5 +1,5 @@
 import { tr, errorText } from "../lib/i18n.js";
-import { pageHeader } from "../lib/ui.js";
+import { errorBox, icon, loadingRow, notAllowed, pageHeader, panel } from "../lib/ui.js";
 import { can } from "../lib/nav.js";
 import { field } from "../lib/historyView.js";
 import { normalizePrefix, previewCode, parseIntIn, PRODUCT_DIGITS, VARIANT_DIGITS } from "../lib/adminlogic.js";
@@ -60,38 +60,43 @@ export function pageSettings() {
   const numInput = (get, set, extra = {}) =>
     t.input({ type: "text", inputMode: "numeric", value: get, oninput: (e) => set(e.target.value), ...extra });
 
+  const label = (key) => ({ "aria-label": () => tr(key) });
+
   function formView() {
     return t.form(
-      { className: "ps-form", onsubmit: (e) => { e.preventDefault(); save(); } },
-      field(
-        "settings.prefix",
-        t.input({
-          type: "text", maxLength: 10, autocapitalize: "characters", value: () => data.prefix,
-          oninput: (e) => { data.prefix = normalizePrefix(e.target.value); e.target.value = data.prefix; },
-        }),
-      ),
-      t.p(
-        { className: "ps-preview" },
-        () => tr("settings.next_code") + ": ",
-        t.strong({ className: "txt-code" }, () => previewCode(data.prefix, data.next, parseIntIn(data.productDigits, ...PRODUCT_DIGITS) ?? 1)),
-      ),
-      field("settings.product_digits", numInput(() => data.productDigits, (v) => (data.productDigits = v), { disabled: () => data.hasProducts })),
-      field("settings.variant_digits", numInput(() => data.variantDigits, (v) => (data.variantDigits = v), { disabled: () => data.hasProducts })),
-      () => (data.hasProducts ? t.p({ className: "txt-hint" }, () => tr("settings.digits_locked")) : ""),
-      field("settings.max_discount", numInput(() => data.maxDiscount, (v) => (data.maxDiscount = v))),
-      field("settings.currency", t.input({ type: "text", value: () => data.currency, oninput: (e) => (data.currency = e.target.value) })),
-      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
+      { className: "ps-form ps-settings", onsubmit: (e) => { e.preventDefault(); save(); } },
+      panel(() => tr("settings.codes"), {},
+        t.div({ className: "ps-row2" },
+          field(
+            "settings.prefix",
+            t.input({
+              type: "text", maxLength: 10, autocapitalize: "characters", dir: "ltr", ...label("settings.prefix"), value: () => data.prefix,
+              oninput: (e) => { data.prefix = normalizePrefix(e.target.value); e.target.value = data.prefix; },
+            }),
+          ),
+          t.div({ className: "ps-preview" },
+            t.span({}, () => tr("settings.next_code")),
+            t.strong({ className: "ps-code is-large" }, () => previewCode(data.prefix, data.next, parseIntIn(data.productDigits, ...PRODUCT_DIGITS) ?? 1)))),
+        t.div({ className: "ps-row2" },
+          field("settings.product_digits", numInput(() => data.productDigits, (v) => (data.productDigits = v), { disabled: () => data.hasProducts, ...label("settings.product_digits") })),
+          field("settings.variant_digits", numInput(() => data.variantDigits, (v) => (data.variantDigits = v), { disabled: () => data.hasProducts, ...label("settings.variant_digits") }))),
+        () => (data.hasProducts ? t.p({ className: "ps-note is-quiet" }, icon("ri-lock-line"), t.span({}, () => tr("settings.digits_locked"))) : "")),
+      panel(() => tr("nav.group_sell"), {},
+        t.div({ className: "ps-row2" },
+          field("settings.max_discount", numInput(() => data.maxDiscount, (v) => (data.maxDiscount = v), label("settings.max_discount")), t.small({ className: "ps-quiet" }, () => tr("settings.max_discount_note"))),
+          field("settings.currency", t.input({ type: "text", ...label("settings.currency"), value: () => data.currency, oninput: (e) => (data.currency = e.target.value) })))),
+      errorBox(() => data.error),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.i({ className: "ri-save-3-line", ariaHidden: true }), t.span({ className: "txt" }, () => tr("common.save"))),
+        t.button({ type: "submit", className: () => "btn" + (data.saving ? " loading" : ""), disabled: () => data.saving }, icon("ri-check-line"), t.span({ className: "txt" }, () => tr("common.save"))),
       ),
     );
   }
 
   function body() {
-    if (!can.manageAdmin) return t.p({ className: "txt-hint" }, () => tr("common.not_allowed"));
+    if (!can.manageAdmin) return notAllowed();
     load();
-    return () => (data.id ? formView() : data.loading ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : data.error ? t.div({ className: "alert danger ps-error" }, data.error) : "");
+    return () => (data.id ? formView() : data.loading ? loadingRow() : errorBox(() => data.error)());
   }
 
   return t.div(

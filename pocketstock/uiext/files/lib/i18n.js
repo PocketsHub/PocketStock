@@ -7,7 +7,7 @@ export const ERROR_CODES = [
   "inactive_hub", "inactive_variant", "discount_too_high", "receipt_required",
   "sale_already_cancelled", "last_admin", "main_hub_exists", "main_hub_locked", "hub_in_use",
   "digits_locked", "invalid_prefix", "hub_required", "inactive_staff", "invalid_input", "not_found", "unauthorized",
-  "staff_in_use",
+  "staff_in_use", "price_too_low",
 ];
 
 const dicts = { en, ar };
@@ -19,8 +19,17 @@ export function getLang() {
 }
 
 export function tr(key, params = {}) {
-  const text = dicts[state.lang]?.[key] ?? en[key] ?? key;
-  return text.replace(/\{(\w+)\}/g, (m, name) => (params[name] !== undefined && params[name] !== null ? String(params[name]) : m));
+  return fill(dicts[state.lang]?.[key] ?? en[key] ?? key, params);
+}
+const fill = (text, params) => text.replace(/\{(\w+)\}/g, (m, name) => (params[name] !== undefined && params[name] !== null ? String(params[name]) : m));
+
+// A text with a count. Its forms are separated by "|": "one|other" in English and
+// "one|two|3 to 10|other" in Arabic, for example trn("common.units", 3) -> "3 units".
+export function trn(key, n, params = {}) {
+  const forms = (dicts[state.lang]?.[key] ?? en[key] ?? key).split("|");
+  let i = n === 1 ? 0 : 1;
+  if (forms.length > 2) i = n === 1 ? 0 : n === 2 ? 1 : n % 100 >= 3 && n % 100 <= 10 ? 2 : 3;
+  return fill(forms[Math.min(i, forms.length - 1)], { ...params, n });
 }
 
 // Applies the language locally (no server write).

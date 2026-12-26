@@ -22,7 +22,9 @@ export function parseMoney(text) {
 
 // Mirrors computeTotals in pocketstock/route_sales.go. prices: {variantId: minorUnits}.
 // On error the discount is 0 and total equals the subtotal (so the UI can still show it).
-export function computeTotals(lines, prices, discountType, discountValue, maxPercent) {
+// listPrices (sellers only): the normal prices; lowered prices and the discount together may then not
+// take more than maxPercent off them (checkPriceFloor on the server).
+export function computeTotals(lines, prices, discountType, discountValue, maxPercent, listPrices = null) {
   let subtotal = 0;
   for (const l of lines) subtotal += (prices[l.variant] ?? 0) * l.quantity;
   const fail = (error) => ({ subtotal, discount: 0, total: subtotal, error });
@@ -43,6 +45,10 @@ export function computeTotals(lines, prices, discountType, discountValue, maxPer
       break;
     default:
       return fail("invalid_input");
+  }
+  if (listPrices) {
+    const normal = lines.reduce((n, l) => n + (listPrices[l.variant] ?? 0) * l.quantity, 0);
+    if (normal - (subtotal - discount) > Math.floor((normal * maxPercent + 50) / 100)) return fail("price_too_low");
   }
   return { subtotal, discount, total: subtotal - discount, error: null };
 }

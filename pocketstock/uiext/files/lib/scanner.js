@@ -1,4 +1,4 @@
-// Camera barcode scanner.
+// Camera barcode scanner: full screen on phones, a dialog on bigger screens.
 //
 //   openScanner({ onCode(code) {...}, continuous: false, title })
 //
@@ -160,17 +160,17 @@ export function openScanner({ onCode, continuous = false, title } = {}) {
 
   const close = openSheet({
     title: title || (() => tr("scan.title")),
-    className: "ps-scan-sheet",
+    className: "ps-scan-sheet" + (continuous ? " is-continuous" : ""),
     onClose: stop,
     body: () => [
       t.div(
         { className: () => "ps-scan-view" + (s.status === "error" ? " is-error" : "") },
         video,
-        t.div({ className: "ps-scan-guide", ariaHidden: true }, t.span({ className: "ps-scan-laser" })),
+        t.div({ className: "ps-scan-guide", ariaHidden: true }, t.i({}), t.i({}), t.i({}), t.i({}), t.span({ className: "ps-scan-laser" })),
         () => (s.status === "starting" ? t.div({ className: "ps-scan-overlay" }, t.span({ className: "loader" }), t.span({}, () => tr("scan.starting"))) : ""),
         () => (s.status === "error" ? t.div({ className: "ps-scan-overlay" }, t.i({ className: "ri-camera-off-line", ariaHidden: true }), t.span({}, s.error)) : ""),
         () => (s.hasTorch
-          ? t.button({ type: "button", className: () => "btn circle ps-scan-torch" + (s.torch ? " active" : ""), title: () => tr("scan.torch"), "aria-label": () => tr("scan.torch"), "aria-pressed": () => String(!!s.torch), onclick: toggleTorch }, t.i({ className: "ri-flashlight-line", ariaHidden: true }))
+          ? t.button({ type: "button", className: () => "ps-round ps-scan-torch" + (s.torch ? " active" : ""), title: () => tr("scan.torch"), "aria-label": () => tr("scan.torch"), "aria-pressed": () => String(!!s.torch), onclick: toggleTorch }, t.i({ className: "ri-flashlight-line", ariaHidden: true }))
           : ""),
       ),
       t.p({ className: "ps-scan-hint" }, () => (continuous ? tr("scan.hint_continuous") : tr("scan.hint"))),
@@ -182,7 +182,7 @@ export function openScanner({ onCode, continuous = false, title } = {}) {
       t.form(
         { className: "ps-scan-manual", onsubmit: (e) => { e.preventDefault(); const c = s.manual; s.manual = ""; dd = null; deliver(c); } },
         t.input({ type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: false, placeholder: () => tr("scan.type_code"), "aria-label": () => tr("scan.type_code"), value: () => s.manual, oninput: (e) => (s.manual = e.target.value) }),
-        t.button({ type: "submit", className: "btn secondary", disabled: () => !s.manual.trim() }, t.span({ className: "txt" }, () => tr("scan.use_code"))),
+        t.button({ type: "submit", className: "btn ps-scan-find", disabled: () => !s.manual.trim() }, t.span({ className: "txt" }, () => tr(continuous ? "scan.use_code" : "scan.find"))),
       ),
       continuous ? t.button({ type: "button", className: "btn expanded ps-scan-done", onclick: () => close() }, t.span({ className: "txt" }, () => tr("common.done"))) : "",
     ],
@@ -194,7 +194,7 @@ export function openScanner({ onCode, continuous = false, title } = {}) {
 // A small camera button for search boxes.
 export function scanButton({ onCode, continuous = false, title } = {}) {
   return t.button(
-    { type: "button", className: "btn transparent circle ps-scan-btn", title: () => tr("scan.button"), "aria-label": () => tr("scan.button"), onclick: () => openScanner({ onCode, continuous, title }) },
+    { type: "button", className: "ps-scan-btn", title: () => tr("scan.button"), "aria-label": () => tr("scan.button"), onclick: () => openScanner({ onCode, continuous, title }) },
     t.i({ className: "ri-qr-scan-2-line", ariaHidden: true }),
   );
 }

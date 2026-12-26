@@ -63,13 +63,13 @@ export function setupPwa(base) {
   addHead("meta", { name: "mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "apple-mobile-web-app-title", content: "PocketStock" });
   addHead("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" });
-  // the phone's status bar takes the header's colour, and numbers (prices, stock) don't turn into phone links
-  addHead("meta", { name: "theme-color", content: "#ffffff" });
-  // the colour of the bar behind the status bar (--psBar in style.css); before the stylesheet has
+  // the phone's status bar takes the page's colour, and numbers (prices, stock) don't turn into phone links
+  addHead("meta", { name: "theme-color", content: "#fbfbf8" });
+  // the colour behind the status bar (--psBar in style.css); before the stylesheet has
   // loaded, the same values by colour scheme
   const themeColor = () => {
     const dark = document.documentElement.getAttribute("data-color-scheme") === "dark";
-    const c = getComputedStyle(document.documentElement).getPropertyValue("--psBar").trim() || (dark ? "#1b1b1b" : "#ffffff");
+    const c = getComputedStyle(document.documentElement).getPropertyValue("--psBar").trim() || (dark ? "#12160d" : "#fbfbf8");
     // every theme-color tag, the admin's own included (it resets its tag when settings load)
     document.head.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
       if (m.getAttribute("content") !== c) m.setAttribute("content", c);

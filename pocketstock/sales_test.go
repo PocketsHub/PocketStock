@@ -300,3 +300,63 @@ func TestSale_ReceiptProtected(t *testing.T) {
 	code, _ = f.serve(t, req, nil)
 	assertEq(t, code, 404)
 }
+
+func TestSale_ChangedPrice(t *testing.T) {
+	sell := func(t *testing.T, f *fixture, as *core.Record, lines []map[string]any, extra map[string]any) (int, map[string]any) {
+		t.Helper()
+		p := map[string]any{"hub": f.MainHub.Id, "lines": lines, "discount_type": "none"}
+		for k, v := range extra {
+			p[k] = v
+		}
+		return f.doMultipart(t, "/api/stock/sales", as, p, nil)
+	}
+	line := func(f *fixture, qty, price int) map[string]any {
+		return map[string]any{"variant": f.V1.Id, "quantity": qty, "price": price}
+	}
+	pct := map[string]any{"discount_type": "percent", "discount_value": 10}
+
+	t.Run("a higher price is charged and the normal one kept", func(t *testing.T) {
+		f := newFixture(t)
+		code, body := sell(t, f, f.SellerMain, []map[string]any{line(f, 2, 1250)}, nil)
+		assertEq(t, code, 200)
+		assertEq(t, int(body["total"].(float64)), 2500)
+		items, _ := f.App.FindRecordsByFilter(ColSaleItems, "sale = {:s}", "", 0, 0, map[string]any{"s": body["id"]})
+		assertEq(t, items[0].GetInt("unit_price"), 1250)
+		assertEq(t, items[0].GetInt("list_price"), 1000)
+		assertEq(t, items[0].GetInt("line_total"), 2500)
+	})
+	t.Run("a seller's cut stays within the maximum discount (20%)", func(t *testing.T) {
+		f := newFixture(t)
+		code, _ := sell(t, f, f.SellerMain, []map[string]any{line(f, 1, 800)}, nil)
+		assertEq(t, code, 200)
+		code, body := sell(t, f, f.SellerMain, []map[string]any{line(f, 1, 799)}, nil)
+		assertEq(t, code, 400)
+		assertEq(t, errCode(t, body), ErrPriceTooLow)
+		// the discount counts on top of the cut: 850 - 10% = 765
+		code, body = sell(t, f, f.SellerMain, []map[string]any{line(f, 1, 850)}, pct)
+		assertEq(t, code, 400)
+		assertEq(t, errCode(t, body), ErrPriceTooLow)
+		assertEq(t, f.stockOf(t, f.MainHub, f.V1), 9)
+	})
+	t.Run("an administrator can set any price", func(t *testing.T) {
+		f := newFixture(t)
+		code, body := sell(t, f, f.Admin, []map[string]any{line(f, 1, 100)}, nil)
+		assertEq(t, code, 200)
+		assertEq(t, int(body["total"].(float64)), 100)
+	})
+	t.Run("bad prices are refused", func(t *testing.T) {
+		f := newFixture(t)
+		for _, p := range []int{-1, maxUnitPrice + 1} {
+			code, body := sell(t, f, f.Admin, []map[string]any{line(f, 1, p)}, nil)
+			assertEq(t, code, 400)
+			assertEq(t, errCode(t, body), ErrInvalidInput)
+		}
+		code, body := sell(t, f, f.Admin, []map[string]any{line(f, 1, 900), line(f, 1, 950)}, nil)
+		assertEq(t, code, 400)
+		assertEq(t, errCode(t, body), ErrInvalidLines)
+		code, body = sell(t, f, f.Admin, []map[string]any{line(f, 1, 900), {"variant": f.V1.Id, "quantity": 1}}, nil)
+		assertEq(t, code, 400)
+		assertEq(t, errCode(t, body), ErrInvalidLines)
+		assertEq(t, f.stockOf(t, f.MainHub, f.V1), 10)
+	})
+}
