@@ -46,6 +46,7 @@ const (
 	ErrInactiveHub          = "inactive_hub"
 	ErrInactiveVariant      = "inactive_variant"
 	ErrDiscountTooHigh      = "discount_too_high"
+	ErrPriceTooLow          = "price_too_low"
 	ErrReceiptRequired      = "receipt_required"
 	ErrSaleAlreadyCancelled = "sale_already_cancelled"
 	ErrLastAdmin            = "last_admin"
@@ -68,7 +69,7 @@ var ErrorCodes = []string{
 	ErrInactiveHub, ErrInactiveVariant, ErrDiscountTooHigh, ErrReceiptRequired,
 	ErrSaleAlreadyCancelled, ErrLastAdmin, ErrMainHubExists, ErrMainHubLocked, ErrHubInUse,
 	ErrDigitsLocked, ErrInvalidPrefix, ErrHubRequired, ErrInactiveStaff, ErrInvalidInput, ErrNotFound, ErrUnauthorized,
-	ErrStaffInUse,
+	ErrStaffInUse, ErrPriceTooLow,
 }
 
 // Rule fragments shared by collection API rules.

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import en from "../files/i18n/en.js";
 import ar from "../files/i18n/ar.js";
-import { ERROR_CODES, tr, setLang, errorText, fieldError, fieldLabel } from "../files/lib/i18n.js";
+import { ERROR_CODES, tr, trn, setLang, errorText, fieldError, fieldLabel } from "../files/lib/i18n.js";
 
 test("dictionaries have identical keys", () => assert.deepEqual(Object.keys(en).sort(), Object.keys(ar).sort()));
 test("every error code is translated", () => { for (const c of ERROR_CODES) assert.ok(en["err." + c] && ar["err." + c], c); });
@@ -66,4 +66,21 @@ test("fieldError / fieldLabel helpers", () => {
 test("staff_in_use tells the admin to deactivate instead", () => {
   assert.match(en["err.staff_in_use"], /[Dd]eactivate/);
   assert.match(ar["err.staff_in_use"], /تعطيل/);
+});
+test("texts with a count pick the right form", () => {
+  setLang("en");
+  assert.equal(trn("common.units", 1), "1 unit");
+  assert.equal(trn("common.units", 3), "3 units");
+  setLang("ar");
+  const forms = ar["common.units"].split("|");
+  assert.equal(forms.length, 4);
+  for (const [n, i] of [[1, 0], [2, 1], [3, 2], [10, 2], [11, 3], [103, 2], [0, 3]]) assert.equal(trn("common.units", n), forms[i].replaceAll("{n}", String(n)), String(n));
+  setLang("en");
+});
+test("texts with a count have 2 English forms and 4 Arabic ones", () => {
+  for (const k of Object.keys(en)) {
+    if (!en[k].includes("|")) continue;
+    assert.equal(en[k].split("|").length, 2, k);
+    assert.equal(ar[k].split("|").length, 4, k);
+  }
 });

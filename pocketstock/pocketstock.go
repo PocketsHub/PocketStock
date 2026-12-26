@@ -11,6 +11,9 @@ import (
 	_ "github.com/pocketbase/pocketbase/pocketstock/psmigrations"
 )
 
+// swPath is where the extension's service worker is served, below the dashboard root.
+const swPath = "extensions/pocketstock/sw.js"
+
 // Bind registers the PocketStock hooks on the app. Later tasks add their binds here.
 func Bind(app core.App) {
 	bindCodeHooks(app)
@@ -24,6 +27,11 @@ func Bind(app core.App) {
 		se.Router.BindFunc(func(e *core.RequestEvent) error {
 			if strings.HasPrefix(e.Request.URL.Path, "/_/extensions") {
 				e.Response.Header().Set("Cache-Control", "no-cache")
+				// The installable app's service worker lives with the extension files but has to
+				// control the whole dashboard, so allow it the dashboard root as its scope.
+				if p := e.Request.URL.Path; strings.HasSuffix(p, swPath) {
+					e.Response.Header().Set("Service-Worker-Allowed", strings.TrimSuffix(p, swPath))
+				}
 			}
 			return e.Next()
 		})

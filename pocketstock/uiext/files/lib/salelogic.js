@@ -10,6 +10,11 @@ export function validPhone(text) {
   return /^\+?[0-9 ]{6,20}$/.test(s);
 }
 
+// the client's phone is optional: empty is fine, anything else must be a valid phone
+export function optionalPhone(text) {
+  return String(text ?? "").trim() === "" || validPhone(text);
+}
+
 // Client-side downscale of large receipt photos (see lib/receiptImage.js).
 export const DOWNSCALE_OVER_BYTES = 1.5 * 1024 * 1024;
 export const DOWNSCALE_MAX_EDGE = 1600;

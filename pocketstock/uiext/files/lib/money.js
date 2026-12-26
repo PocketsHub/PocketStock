@@ -1,10 +1,15 @@
 // Money is integer minor units (2 decimals).
 
+// Thousands are grouped with a narrow no-break space ("12 500.00"), so big amounts stay readable
+// and never break across lines; the space before the currency may still wrap in tight tiles.
+const GROUP = " ";
+
 export function formatMoney(minor, currency) {
   const n = Math.round(Number(minor) || 0);
   const sign = n < 0 ? "-" : "";
   const abs = Math.abs(n);
-  const text = `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, GROUP);
+  const text = `${sign}${whole}.${String(abs % 100).padStart(2, "0")}`;
   return currency ? `${text} ${currency}` : text;
 }
 
@@ -17,7 +22,9 @@ export function parseMoney(text) {
 
 // Mirrors computeTotals in pocketstock/route_sales.go. prices: {variantId: minorUnits}.
 // On error the discount is 0 and total equals the subtotal (so the UI can still show it).
-export function computeTotals(lines, prices, discountType, discountValue, maxPercent) {
+// listPrices (sellers only): the normal prices; lowered prices and the discount together may then not
+// take more than maxPercent off them (checkPriceFloor on the server).
+export function computeTotals(lines, prices, discountType, discountValue, maxPercent, listPrices = null) {
   let subtotal = 0;
   for (const l of lines) subtotal += (prices[l.variant] ?? 0) * l.quantity;
   const fail = (error) => ({ subtotal, discount: 0, total: subtotal, error });
@@ -38,6 +45,10 @@ export function computeTotals(lines, prices, discountType, discountValue, maxPer
       break;
     default:
       return fail("invalid_input");
+  }
+  if (listPrices) {
+    const normal = lines.reduce((n, l) => n + (listPrices[l.variant] ?? 0) * l.quantity, 0);
+    if (normal - (subtotal - discount) > Math.floor((normal * maxPercent + 50) / 100)) return fail("price_too_low");
   }
   return { subtotal, discount, total: subtotal - discount, error: null };
 }

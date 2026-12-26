@@ -48,7 +48,7 @@ test("priced lines keep unit price and merge", () => {
   rows = addRow(rows, { ...v2, price: 550 }, 1);
   rows = addRow(rows, p1, 1);
   const priced = pricedLines(rows);
-  assert.deepEqual(priced, [{ variant: "v1", quantity: 3, price: 10000 }, { variant: "v2", quantity: 1, price: 550 }]);
+  assert.deepEqual(priced, [{ variant: "v1", quantity: 3, price: 10000, list: 10000 }, { variant: "v2", quantity: 1, price: 550, list: 550 }]);
   assert.equal(subtotalOf(priced), 30550);
   assert.deepEqual(pricedLines([]), []);
   assert.deepEqual(pricedLines([{ ...rows[0], quantity: 0 }]), []);

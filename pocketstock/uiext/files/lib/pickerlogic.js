@@ -22,7 +22,7 @@ export function parseQty(text) {
 }
 
 export function makeRow(variant, qty = 1) {
-  return { variant: variant.id, code: variant.code || "", label: variantLabel(variant), price: Number(variant.price) || 0, quantity: qty, text: String(qty) };
+  return { variant: variant.id, code: variant.code || "", label: variantLabel(variant), price: Number(variant.price) || 0, list: Number(variant.price) || 0, quantity: qty, text: String(qty) };
 }
 
 // Adds a variant (or increases its quantity when already present). Returns a new array.
@@ -59,13 +59,28 @@ export function parseChange(text) {
   return parseInt(s, 10) || 0;
 }
 
-// rows -> [{variant, quantity, price}] (unit price in minor units) for a live subtotal; [] when empty/invalid.
+// highest price the server takes (maxUnitPrice in route_sales.go), minor units
+export const MAX_PRICE = 10_000_000_000;
+
+// Text typed in a row's price box -> the row's price. Empty means the normal price again; null is not a price.
+export function typedPrice(text, list, parseMoney) {
+  if (String(text ?? "").trim() === "") return list;
+  const n = parseMoney(text);
+  return n === null || n > MAX_PRICE ? null : n;
+}
+
+// Lines for the server: the price goes along only where it was changed, so an item left alone is
+// always sold at the product's current price.
+export function saleLines(priced) {
+  return priced.map(({ variant, quantity, price, list }) => (price === list ? { variant, quantity } : { variant, quantity, price }));
+}
+
+// rows -> [{variant, quantity, price, list}] (unit prices in minor units) for a live subtotal; [] when empty/invalid.
 export function pricedLines(rows) {
   const lines = rowsToLines(rows);
   if (!lines) return [];
-  const price = {};
-  for (const r of rows) price[r.variant] = r.price || 0;
-  return lines.map((l) => ({ ...l, price: price[l.variant] || 0 }));
+  const by = Object.fromEntries(rows.map((r) => [r.variant, r]));
+  return lines.map((l) => ({ ...l, price: by[l.variant].price || 0, list: by[l.variant].list ?? (by[l.variant].price || 0) }));
 }
 
 // true when a row asks for more than is available (merged rows are unique per variant)

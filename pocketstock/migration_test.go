@@ -55,6 +55,14 @@ func TestMigration_SeedsAndCollections(t *testing.T) {
 	rf := sales.Fields.GetByName("receipt").(*core.FileField)
 	assertEq(t, rf.Protected, true)
 	assertEq(t, strings.Join(rf.Thumbs, ","), "200x200")
+
+	// the client's name, phone and the receipt are optional; the phone keeps its format check
+	assertEq(t, rf.Required, false)
+	cn := sales.Fields.GetByName("client_name").(*core.TextField)
+	cp := sales.Fields.GetByName("client_phone").(*core.TextField)
+	assertEq(t, cn.Required, false)
+	assertEq(t, cp.Required, false)
+	assertEq(t, cp.Pattern != "", true)
 }
 
 func TestMigration_UsersSignUpClosed(t *testing.T) {

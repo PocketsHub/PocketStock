@@ -1,8 +1,11 @@
-import { tr, errorText } from "../lib/i18n.js";
+import { errorText, getLang, tr, trn } from "../lib/i18n.js";
+import { errorBox, icon, notAllowed, pageHeader, panel } from "../lib/ui.js";
 import { post } from "../lib/api.js";
 import { can, currentHub } from "../lib/nav.js";
 import { linePicker } from "../lib/linePicker.js";
-import { fetchItems, formatDate, actorName, field, loadHubs } from "../lib/historyView.js";
+import { fetchItems, formatWhen, actorName, field, optionalField, loadHubs, historyPanel, historyRow, unitsText } from "../lib/historyView.js";
+import { countUnits } from "../lib/viewlogic.js";
+import { takeHandOff } from "../lib/handoff.js";
 
 export function pageTransfers() {
   app.store.title = tr("app.name");
@@ -35,11 +38,14 @@ export function pageTransfers() {
     try {
       data.hubs = await loadHubs();
       const own = currentHub()?.id;
-      const first = isAdmin() ? own || active()[0]?.id : own;
+      // stock usually leaves the main hub, so administrators start there
+      const first = isAdmin() ? own || active().find((h) => h.type === "main")?.id || active()[0]?.id : own;
       if (first) setFrom(first);
     } catch (err) {
       data.error = errorText(err);
     }
+    const scanned = takeHandOff("transfer"); // "Transfer" on the scan page
+    if (scanned) picker.add(scanned);
     loadHistory();
   }
 
@@ -67,47 +73,43 @@ export function pageTransfers() {
   }
 
   const select = (label, value, options, onChange, disabled) =>
-    field(label, t.select({ value, disabled, onchange: (e) => onChange(e.target.value) }, () => options().map((h) => t.option({ value: h.id, selected: () => value() === h.id }, h.name))));
+    field(label, t.select({ "aria-label": () => tr(label), value, disabled: disabled || false, onchange: (e) => onChange(e.target.value) }, () => options().map((h) => t.option({ value: h.id, selected: () => value() === h.id }, h.name))));
 
   function form() {
     return t.form(
       { className: "ps-form", onsubmit: (e) => { e.preventDefault(); submit(); } },
-      select("transfers.from", () => data.from, fromOptions, setFrom, () => !isAdmin()),
-      select("transfers.to", () => data.to, toOptions, (id) => (data.to = id)),
-      picker,
-      field("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
-      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
+      panel(() => tr("transfers.new"), {},
+        t.div({ className: "ps-route" },
+          select("transfers.from", () => data.from, fromOptions, setFrom, () => !isAdmin()),
+          t.span({ className: "ps-route-arrow", ariaHidden: true }, icon("ri-arrow-right-line")),
+          select("transfers.to", () => data.to, toOptions, (id) => (data.to = id))),
+        picker,
+        optionalField("common.note", t.input({ type: "text", value: () => data.note, oninput: (e) => (data.note = e.target.value) })),
+        errorBox(() => data.error)),
       t.div(
         { className: "ps-actions" },
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length || !data.from || !data.to }, t.span({ className: "txt" }, () => tr("transfers.submit"))),
+        () => (data.lines.length ? t.span({ className: "ps-sum" }, unitsText(data.lines)) : ""),
+        t.button({ type: "submit", className: () => "btn" + (data.saving ? " loading" : ""), disabled: () => data.saving || !data.lines.length || !data.from || !data.to }, icon("ri-truck-line"),
+          t.span({ className: "txt" }, () => (data.lines.length && data.to ? trn("transfers.submit_n", countUnits(data.lines).units, { hub: hubName(data.to) }) : tr("transfers.submit")))),
       ),
     );
   }
 
-  function historyView() {
-    return t.div(
-      { className: "ps-history" },
-      t.h6({}, () => tr("common.history")),
-      () => (data.history.length ? "" : t.p({ className: "txt-hint" }, () => tr("common.no_history"))),
-      () =>
-        data.history.map((r) =>
-          t.div(
-            { rid: r.id, className: "ps-hist-item" },
-            t.div({ className: "ps-hist-head" }, t.strong({}, hubName(r.from_hub) + " → " + hubName(r.to_hub)), t.span({ className: "txt-hint" }, " · " + formatDate(r.created) + " · " + actorName(r))),
-            r.note ? t.div({ className: "txt-hint" }, r.note) : "",
-            t.ul({ className: "ps-hist-lines" }, (data.items[r.id] || []).map((s) => t.li({}, s))),
-          ),
-        ),
-    );
-  }
+  const history = () => historyPanel(() => data.history.map((r) => {
+    const lines = data.items[r.id] || [];
+    return historyRow({
+      id: r.id, title: [t.bdi({}, hubName(r.from_hub)), getLang() === "ar" ? " ← " : " → ", t.bdi({}, hubName(r.to_hub))],
+      meta: formatWhen(r.created) + " · " + actorName(r), note: r.note, pill: String(countUnits(lines).units), rows: lines,
+    });
+  }));
 
   init();
   return t.div(
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header({ className: "page-header" }, t.h5({}, () => tr("nav.transfers"))),
-      () => (can.transfer ? t.div({}, form(), historyView()) : t.p({ className: "txt-hint" }, () => tr("common.not_allowed"))),
+      pageHeader("nav.transfers"),
+      () => (can.transfer ? t.div({ className: "ps-cols" }, form(), history()) : notAllowed()),
     ),
   );
 }

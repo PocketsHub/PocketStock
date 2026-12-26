@@ -44,6 +44,53 @@ func computeTotals(lines []Line, prices map[string]int, discountType string, dis
 	return subtotal, discountAmount, subtotal - discountAmount, nil
 }
 
+// maxUnitPrice keeps a typed price (minor units) far away from integer overflow.
+const maxUnitPrice = 10_000_000_000
+
+// SaleLine is a sold line. Price is the unit price agreed with the client; without it the item
+// is sold at its normal price.
+type SaleLine struct {
+	Line
+	Price *int `json:"price"`
+}
+
+// saleLines validates and merges the lines and returns the changed prices by variant.
+func saleLines(in []SaleLine) ([]Line, map[string]int, error) {
+	plain := make([]Line, len(in))
+	changed := map[string]int{}
+	priced := map[string]bool{}
+	for i, l := range in {
+		plain[i] = l.Line
+		// the same item twice must agree on its price
+		if had, seen := priced[l.Variant]; seen && (had != (l.Price != nil) || (had && changed[l.Variant] != *l.Price)) {
+			return nil, nil, stockErr(http.StatusBadRequest, ErrInvalidLines, nil)
+		}
+		priced[l.Variant] = l.Price != nil
+		if l.Price == nil {
+			continue
+		}
+		if *l.Price < 0 || *l.Price > maxUnitPrice {
+			return nil, nil, stockErr(http.StatusBadRequest, ErrInvalidInput, map[string]any{"field": "price"})
+		}
+		changed[l.Variant] = *l.Price
+	}
+	lines, err := mergeLines(plain)
+	return lines, changed, err
+}
+
+// checkPriceFloor makes lowered prices count towards the maximum discount: together with the
+// discount they may not take more than maxPercent off the normal prices.
+func checkPriceFloor(lines []Line, listPrices map[string]int, total int, maxPercent int) error {
+	normal := 0
+	for _, l := range lines {
+		normal += listPrices[l.Variant] * l.Quantity
+	}
+	if normal-total > (normal*maxPercent+50)/100 {
+		return stockErr(http.StatusBadRequest, ErrPriceTooLow, map[string]any{"max_percent": maxPercent})
+	}
+	return nil
+}
+
 func handleSale(e *core.RequestEvent) error {
 	actor, err := actorFromRequest(e)
 	if err != nil {
@@ -53,12 +100,12 @@ func handleSale(e *core.RequestEvent) error {
 		return stockErr(http.StatusForbidden, ErrForbiddenRole, nil)
 	}
 	var body struct {
-		Hub           string `json:"hub"`
-		ClientName    string `json:"client_name"`
-		ClientPhone   string `json:"client_phone"`
-		Lines         []Line `json:"lines"`
-		DiscountType  string `json:"discount_type"`
-		DiscountValue int    `json:"discount_value"`
+		Hub           string     `json:"hub"`
+		ClientName    string     `json:"client_name"`
+		ClientPhone   string     `json:"client_phone"`
+		Lines         []SaleLine `json:"lines"`
+		DiscountType  string     `json:"discount_type"`
+		DiscountValue int        `json:"discount_value"`
 	}
 	if err := parseBody(e, &body); err != nil {
 		return err
@@ -74,16 +121,11 @@ func handleSale(e *core.RequestEvent) error {
 		}
 		hubId = actor.HubId()
 	}
+	// the client's name, phone and the receipt photo are optional; a phone, when given, must be valid
 	files, _ := e.FindUploadedFiles("receipt")
-	if len(files) == 0 {
-		return stockErr(http.StatusBadRequest, ErrReceiptRequired, nil)
-	}
 	body.ClientName = strings.TrimSpace(body.ClientName)
 	body.ClientPhone = strings.TrimSpace(body.ClientPhone)
-	if body.ClientName == "" {
-		return stockErr(http.StatusBadRequest, ErrInvalidInput, map[string]any{"field": "client_name"})
-	}
-	if !phoneRe.MatchString(body.ClientPhone) {
+	if body.ClientPhone != "" && !phoneRe.MatchString(body.ClientPhone) {
 		return stockErr(http.StatusBadRequest, ErrInvalidInput, map[string]any{"field": "client_phone"})
 	}
 	if body.DiscountType == "" {
@@ -95,7 +137,7 @@ func handleSale(e *core.RequestEvent) error {
 		if _, err := findActiveHub(tx, hubId); err != nil {
 			return err
 		}
-		lines, err := mergeLines(body.Lines)
+		lines, changed, err := saleLines(body.Lines)
 		if err != nil {
 			return err
 		}
@@ -103,17 +145,29 @@ func handleSale(e *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
+		listPrices := make(map[string]int, len(variants))
 		prices := make(map[string]int, len(variants))
 		for id, v := range variants {
-			prices[id] = v.GetInt("price")
+			listPrices[id] = v.GetInt("price")
+			prices[id] = listPrices[id]
+			if p, ok := changed[id]; ok {
+				prices[id] = p
+			}
 		}
 		settings, err := tx.FindFirstRecordByFilter(ColSettings, "")
 		if err != nil {
 			return err
 		}
-		subtotal, discount, total, err := computeTotals(lines, prices, body.DiscountType, body.DiscountValue, settings.GetInt("max_discount_percent"))
+		maxPercent := settings.GetInt("max_discount_percent")
+		subtotal, discount, total, err := computeTotals(lines, prices, body.DiscountType, body.DiscountValue, maxPercent)
 		if err != nil {
 			return err
+		}
+		// administrators can change the products' own prices, so they are free here too
+		if len(changed) > 0 && !actor.IsAdmin() {
+			if err := checkPriceFloor(lines, listPrices, total, maxPercent); err != nil {
+				return err
+			}
 		}
 
 		col, err := tx.FindCollectionByNameOrId(ColSales)
@@ -126,7 +180,9 @@ func handleSale(e *core.RequestEvent) error {
 		header.Set("by_superuser", actor.IsSuperuser)
 		header.Set("client_name", body.ClientName)
 		header.Set("client_phone", body.ClientPhone)
-		header.Set("receipt", files[0])
+		if len(files) > 0 {
+			header.Set("receipt", files[0])
+		}
 		header.Set("subtotal", subtotal)
 		header.Set("discount_type", body.DiscountType)
 		header.Set("discount_value", body.DiscountValue)
@@ -153,6 +209,7 @@ func handleSale(e *core.RequestEvent) error {
 			it.Set("variant", l.Variant)
 			it.Set("quantity", l.Quantity)
 			it.Set("unit_price", prices[l.Variant])
+			it.Set("list_price", listPrices[l.Variant])
 			it.Set("line_total", prices[l.Variant]*l.Quantity)
 			if err := tx.Save(it); err != nil {
 				return err

@@ -7,6 +7,9 @@ const one = [{ variant: "a", quantity: 1 }];
 test("money", () => {
   assert.equal(formatMoney(1250, "MAD"), "12.50 MAD");
   assert.equal(formatMoney(5, "MAD"), "0.05 MAD");
+  assert.equal(formatMoney(99999), "999.99");
+  assert.equal(formatMoney(596450, "MAD"), "5 964.50 MAD");
+  assert.equal(formatMoney(-123456789), "-1 234 567.89");
   assert.equal(parseMoney("12.5"), 1250);
   assert.equal(parseMoney("12,50"), 1250);
   assert.equal(parseMoney("abc"), null);

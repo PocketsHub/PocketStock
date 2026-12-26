@@ -1,7 +1,14 @@
-import { tr, errorText } from "../lib/i18n.js";
+import { tr, trn, errorText } from "../lib/i18n.js";
+import { activeBadge, badge, emptyState, errorBox, icon, isPhone, loadingRow, pageHeader, panel, thumb, toggle } from "../lib/ui.js";
+import { innerScreen } from "../lib/sheet.js";
 import { formatMoney, parseMoney } from "../lib/money.js";
 import { can } from "../lib/nav.js";
 import { newId, priceRange, singleRows } from "../lib/catalog.js";
+import { scanButton } from "../lib/scanner.js";
+import { findByCode } from "../lib/lookup.js";
+import { openLabelDesigner } from "../lib/labelDesigner.js";
+import { labelItem } from "../lib/labels.js";
+import { field, optionalField } from "../lib/historyView.js";
 
 const emptyRow = () => ({ key: newId(), id: "", code: "", name: "", size: "", color: "", price: "", active: true });
 
@@ -26,6 +33,7 @@ export function pageProducts() {
     active: true,
     image: "", // existing file name
     file: null,
+    preview: "", // the picked photo, before it is saved
     hasSizes: false,
     rows: [],
   });
@@ -52,9 +60,17 @@ export function pageProducts() {
     data.loading = false;
   }
 
+  // each opened form gets a number, so a save that answers late only touches the form it came from
+  let formSeq = 0;
+  function setFile(f) {
+    if (data.preview) URL.revokeObjectURL(data.preview);
+    data.file = f;
+    data.preview = f ? URL.createObjectURL(f) : "";
+  }
   function openForm(p) {
+    formSeq++;
     data.error = "";
-    data.file = null;
+    setFile(null);
     data.saving = false;
     if (!p) {
       Object.assign(data, { mode: "form", id: newId(), isNew: true, code: "", name: "", description: "", active: true, image: "", hasSizes: false, rows: [emptyRow()] });
@@ -131,6 +147,8 @@ export function pageProducts() {
       });
     }
     data.saving = true;
+    const seq = formSeq;
+    const here = () => screen.alive() && seq === formSeq && data.mode === "form"; // still on the form that was saved
     try {
       const batch = app.pb.createBatch();
       if (data.isNew) batch.collection("products").create(productBody());
@@ -141,138 +159,184 @@ export function pageProducts() {
       }
       await batch.send();
       app.toasts.success(tr("products.saved"));
-      const p = await app.pb.collection("products").getOne(data.id);
-      const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${data.id}"`, sort: "code" });
-      openForm({ ...p, variants });
-      load();
+      const id = data.id;
+      if (here()) {
+        data.isNew = false; // saved: a second Save updates it
+        try {
+          const p = await app.pb.collection("products").getOne(id);
+          const variants = await app.pb.collection("variants").getFullList({ filter: `product = "${id}"`, sort: "code" });
+          if (here()) openForm({ ...p, variants });
+        } catch (_) {
+          if (here()) data.mode = "list"; // saved, but couldn't be shown again: back to the list
+        }
+      }
+      if (screen.alive()) load(); // closed (Back) while saving: the list shows the saved product
     } catch (err) {
-      data.error = errorText(err);
+      if (here()) data.error = errorText(err);
+      else app.toasts.error(errorText(err)); // the form is gone: say so where it can be seen
     }
-    data.saving = false;
+    if (seq === formSeq) data.saving = false;
   }
 
   function closeForm() {
     data.mode = "list";
+    load().then(() => screen.restore());
+  }
+  const screen = innerScreen({ isOpen: () => data.mode === "form", onBack: closeForm });
+
+  // barcode labels for the product's active variants (or one variant)
+  function printLabels(p, variants) {
+    const live = variants.filter((v) => v.active && v.code);
+    if (!live.length) return;
+    openLabelDesigner(live.map((v) => labelItem(v, p, formatMoney(v.price, data.currency))), () => tr("labels.title_for", { name: p.name }));
+  }
+
+  // a scanned code shows that product in the list (a variant code finds its product)
+  async function scanned(code) {
+    let q = code;
+    try {
+      const found = await findByCode(code, { includeInactive: true });
+      if (found?.variant) q = found.variant.expand?.product?.code || code;
+      else if (found?.product) q = found.product.code;
+      if (found && !data.showInactive && !(found.variant?.expand?.product || found.product)?.active) data.showInactive = true;
+    } catch (_) { /* plain text search */ }
+    data.q = q;
     load();
   }
 
-  const field = (label, ...children) => t.div({ className: "field" }, t.label({}, () => tr(label)), ...children);
+  const text = (get, set, extra = {}) => t.input({ type: "text", value: get, oninput: (e) => set(e.target.value), ...extra });
+  const priceLabel = () => tr("products.price") + (data.currency ? " (" + data.currency + ")" : "");
+  const cell = (label, input) => t.label({ className: "ps-vcell" }, t.span({}, label), input);
 
   function rowView(row) {
     return t.div(
       { rid: row.key, className: "ps-variant-row" },
-      row.code ? t.span({ className: "ps-code txt-code" }, row.code) : "",
-      () =>
-        data.hasSizes
+      () => (data.hasSizes
         ? [
-            t.input({ type: "text", placeholder: () => tr("products.variant_name"), value: () => row.name, oninput: (e) => (row.name = e.target.value) }),
-            t.input({ type: "text", placeholder: () => tr("products.size"), value: () => row.size, oninput: (e) => (row.size = e.target.value) }),
-            t.input({ type: "text", placeholder: () => tr("products.color"), value: () => row.color, oninput: (e) => (row.color = e.target.value) }),
+            cell(() => tr("products.name"), text(() => row.name, (v) => (row.name = v))),
+            cell(() => tr("products.size"), text(() => row.size, (v) => (row.size = v))),
+            cell(() => tr("products.color"), text(() => row.color, (v) => (row.color = v))),
           ]
-        : "",
-      t.input({ type: "text", inputMode: "decimal", placeholder: () => tr("products.price") + (data.currency ? " (" + data.currency + ")" : ""), value: () => row.price, oninput: (e) => (row.price = e.target.value) }),
-      () =>
-        data.hasSizes
-        ? t.button({ type: "button", className: "btn sm transparent danger circle", title: () => tr("products.remove_variant"), onclick: () => removeRow(row) }, t.i({ className: "ri-delete-bin-line" }))
-        : "",
+        : ""),
+      cell(priceLabel, text(() => row.price, (v) => (row.price = v), { inputMode: "decimal", dir: "ltr" })),
+      t.div({ className: "ps-variant-tools" },
+        row.code ? t.span({ className: "ps-code" }, row.code) : t.span({ className: "ps-quiet" }, () => tr("products.new_code")),
+        row.code && row.id
+          ? t.button({ type: "button", className: "ps-round is-plain", title: () => tr("labels.print_label"), "aria-label": () => tr("labels.print_label"), onclick: () => printLabels({ name: data.name }, [{ id: row.id, code: row.code, name: row.name, size: row.size, color: row.color, price: parseMoney(row.price) ?? 0, active: true }]) }, icon("ri-printer-line"))
+          : "",
+        () => (data.hasSizes
+          ? t.button({ type: "button", className: "ps-round is-plain is-danger", title: () => tr("products.remove_variant"), "aria-label": () => tr("products.remove_variant"), onclick: () => removeRow(row) }, icon("ri-close-line"))
+          : "")),
     );
   }
 
+  const picture = () => {
+    const src = data.preview || (data.image ? app.pb.files.getURL({ collectionId: "products", collectionName: "products", id: data.id }, data.image, { thumb: "100x100" }) : "");
+    return src ? t.img({ src, alt: "" }) : icon("ri-image-add-line");
+  };
+  const saveButton = (cls) => t.button({ type: "submit", "html-form": "ps-product-form", className: () => cls + (data.saving ? " loading" : ""), disabled: () => data.saving }, icon("ri-check-line"), t.span({ className: "txt" }, () => tr("common.save")));
+
   function formView() {
     return t.form(
-      { className: "ps-form", onsubmit: (e) => { e.preventDefault(); save(); } },
-      data.code ? t.p({ className: "ps-codeline" }, () => tr("products.code") + ": ", t.strong({ className: "txt-code" }, data.code)) : "",
-      field("products.name", t.input({ type: "text", required: true, value: () => data.name, oninput: (e) => (data.name = e.target.value) })),
-      field("products.description", t.textarea({ rows: 2, value: () => data.description, oninput: (e) => (data.description = e.target.value) })),
-      field(
-        "products.image",
-        () => (data.image && !data.file ? t.img({ className: "ps-thumb", src: app.pb.files.getURL({ collectionId: "products", collectionName: "products", id: data.id }, data.image, { thumb: "100x100" }), alt: "" }) : ""),
-        t.input({ type: "file", accept: "image/jpeg,image/png,image/webp,image/heic", onchange: (e) => (data.file = e.target.files[0] || null) }),
-      ),
-      t.div(
-        { className: "field" },
-        t.input({
-          id: "ps-has-sizes", type: "checkbox", className: "switch", checked: () => data.hasSizes,
-          disabled: () => !data.isNew && data.rows.filter((r) => r.active).length > 1,
-          onchange: (e) => { data.hasSizes = e.target.checked; },
-        }),
-        t.label({ htmlFor: "ps-has-sizes" }, () => tr("products.has_sizes")),
-      ),
-      t.div(
-        { className: "field" },
-        t.input({ id: "ps-active", type: "checkbox", className: "switch", checked: () => data.active, onchange: (e) => (data.active = e.target.checked) }),
-        t.label({ htmlFor: "ps-active" }, () => tr("products.active")),
-      ),
-      t.div({ className: "ps-variants" }, t.h6({}, () => tr("products.variants")), () => (data.hasSizes ? data.rows.filter((r) => r.active) : singleRows(data.rows)).map(rowView)),
-      () =>
-        data.hasSizes
-          ? t.button({ type: "button", className: "btn sm secondary", onclick: () => data.rows.push(emptyRow()) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.add_variant")))
-          : "",
-      () => (data.error ? t.div({ className: "alert danger ps-error", role: "alert" }, data.error) : ""),
-      t.div(
-        { className: "ps-actions" },
-        t.button({ type: "button", className: "btn transparent", onclick: closeForm }, () => (data.isNew ? tr("common.cancel") : tr("common.done"))),
-        t.button({ type: "submit", className: () => "btn expanded-sm" + (data.saving ? " loading" : ""), disabled: () => data.saving }, t.span({ className: "txt" }, () => tr("common.save"))),
-      ),
+      { id: "ps-product-form", className: "ps-form ps-cols ps-product-form", onsubmit: (e) => { e.preventDefault(); if (!data.saving) save(); } },
+      t.div({ className: "ps-col" },
+        errorBox(() => data.error),
+        panel(() => tr("products.details"), {},
+          field("products.name", text(() => data.name, (v) => (data.name = v), { required: true, "aria-label": () => tr("products.name") })),
+          optionalField("products.description", t.textarea({ rows: 2, "aria-label": () => tr("products.description"), value: () => data.description, oninput: (e) => (data.description = e.target.value) }))),
+        panel(() => (data.hasSizes ? tr("products.variants") : tr("products.price")), {
+          aside: () => (data.hasSizes ? t.button({ type: "button", className: "btn sm ps-soft", onclick: () => data.rows.push(emptyRow()) }, icon("ri-add-line"), t.span({ className: "txt" }, () => tr("products.add_variant"))) : ""),
+        },
+          toggle({
+            id: "ps-has-sizes", checked: () => data.hasSizes, onChange: (on) => (data.hasSizes = on), label: () => tr("products.has_sizes"),
+            disabled: () => !data.isNew && data.rows.filter((r) => r.active).length > 1,
+          }),
+          t.div({ className: () => "ps-variants" + (data.hasSizes ? "" : " is-single") },
+            () => (data.hasSizes ? data.rows.filter((r) => r.active) : singleRows(data.rows)).map(rowView)))),
+      t.div({ className: "ps-side-col" },
+        panel(() => tr("products.image"), {},
+          t.label({ className: "ps-image-pick" },
+            t.span({ className: "ps-image-frame" }, picture),
+            t.span({ className: "ps-row-main" },
+              t.strong({}, () => tr(data.image || data.file ? "products.change_image" : "products.add_image")),
+              t.span({ className: "ps-row-sub" }, () => data.file?.name || tr("products.image_hint"))),
+            t.input({ type: "file", className: "ps-file-hidden", accept: "image/jpeg,image/png,image/webp,image/heic", onchange: (e) => setFile(e.target.files[0] || null) }))),
+        panel(() => tr("hubs.status"), {},
+          toggle({ id: "ps-active", checked: () => data.active, onChange: (on) => (data.active = on), label: () => tr("products.active"), hint: () => tr("products.active_hint") })),
+        () => (data.code ? panel(() => tr("products.code"), {}, t.strong({ className: "ps-code is-large" }, data.code), t.p({ className: "ps-quiet" }, () => tr("products.code_hint"))) : "")),
+      t.div({ className: "ps-actions ps-phone-only" }, saveButton("btn")),
     );
   }
 
   function priceText(p) {
     const r = priceRange(p.variants.filter((v) => v.active));
-    if (!r) return "-";
-    return r.min === r.max ? formatMoney(r.min, data.currency) : formatMoney(r.min, "") + " - " + formatMoney(r.max, data.currency);
+    if (!r) return "–";
+    return r.min === r.max ? formatMoney(r.min, data.currency) : formatMoney(r.min, "") + " – " + formatMoney(r.max, data.currency);
   }
+  const live = (p) => p.variants.filter((v) => v.active);
+  const printButton = (p) => t.button({ type: "button", className: "ps-round is-plain", title: () => tr("labels.print_labels"), "aria-label": () => tr("labels.print_labels"), disabled: !live(p).length, onclick: () => printLabels(p, p.variants) }, icon("ri-printer-line"));
+  const identity = (p, sub) => t.span({ className: "ps-item" }, thumb({ product: p }), t.span({ className: "ps-row-main" }, t.strong({}, p.name), t.span({ className: "ps-row-sub" }, sub)));
+  const end = (p) => (p.active ? t.span({ className: "ps-num ps-row-value" }, priceText(p)) : badge(() => tr("common.inactive")));
+
+  const phoneList = () => t.ul({ className: "ps-rows is-card" }, data.items.map((p) => {
+    const row = identity(p, () => p.code + " · " + trn("products.variants_n", live(p).length));
+    return t.li({ rid: p.id, className: can.editProducts ? "" : "ps-row" }, can.editProducts
+      ? t.button({ type: "button", className: "ps-row", onclick: () => edit(p) }, row, end(p))
+      : [row, end(p), printButton(p)]);
+  }));
+
+  const table = () => t.div({ className: "ps-table-wrap is-framed" }, t.table(
+    { className: "ps-table" },
+    t.thead({}, t.tr({}, t.th({}, () => tr("products.product")), t.th({ className: "ps-num" }, () => tr("products.variants")), t.th({ className: "ps-num" }, () => tr("products.price")), t.th({}, () => tr("hubs.status")), t.th({}))),
+    t.tbody({}, data.items.map((p) => t.tr({ rid: p.id },
+      t.td({ className: "ps-cell-title" }, identity(p, t.span({ className: "ps-code" }, p.code))),
+      t.td({ className: "ps-num" }, String(live(p).length)),
+      t.td({ className: "ps-num" }, priceText(p)),
+      t.td({}, activeBadge(p.active)),
+      t.td({ className: "ps-cell-actions" },
+        printButton(p),
+        can.editProducts ? t.button({ type: "button", className: "ps-round is-plain", title: () => tr("products.edit"), "aria-label": () => tr("products.edit"), onclick: () => edit(p) }, icon("ri-pencil-line")) : ""))))));
 
   function listView() {
     return t.div(
-      {},
+      { className: "ps-stack" },
       t.div(
         { className: "ps-toolbar" },
-        t.input({ type: "search", className: "ps-search", placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => { data.q = e.target.value; clearTimeout(data._t); data._t = setTimeout(load, 250); } }),
         t.div(
-          { className: "field ps-inline" },
-          t.input({ id: "ps-inactive", type: "checkbox", className: "switch", checked: () => data.showInactive, onchange: (e) => { data.showInactive = e.target.checked; load(); } }),
-          t.label({ htmlFor: "ps-inactive" }, () => tr("products.show_inactive")),
+          { className: "ps-search-row ps-search" },
+          t.i({ className: "ri-search-line ps-search-icon", ariaHidden: true }),
+          t.input({ type: "search", enterKeyHint: "search", "aria-label": () => tr("products.search"), placeholder: () => tr("products.search"), value: () => data.q, oninput: (e) => { data.q = e.target.value; clearTimeout(data._t); data._t = setTimeout(load, 250); } }),
+          scanButton({ onCode: scanned }),
         ),
+        toggle({ id: "ps-inactive", checked: () => data.showInactive, onChange: (on) => { data.showInactive = on; load(); }, label: () => tr("products.show_inactive") }),
       ),
-      () => (data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("common.loading")) : ""),
-      () => (!data.loading && !data.items.length ? t.p({ className: "txt-hint" }, () => tr("products.empty")) : ""),
-      t.div(
-        { className: "ps-table-wrap" },
-        () =>
-          data.items.length
-            ? t.table(
-                { className: "table ps-table" },
-                t.thead({}, t.tr({}, t.th({}, () => tr("products.code")), t.th({}, () => tr("products.name")), t.th({}, () => tr("products.variants")), t.th({}, () => tr("products.price")), t.th({}))),
-                t.tbody(
-                  {},
-                  data.items.map((p) =>
-                    t.tr(
-                      { rid: p.id, className: p.active ? "" : "faded" },
-                      t.td({ className: "txt-code" }, p.code),
-                      t.td({}, p.name, p.active ? "" : t.small({ className: "txt-hint" }, " (" + tr("products.inactive") + ")")),
-                      t.td({}, String(p.variants.filter((v) => v.active).length)),
-                      t.td({}, priceText(p)),
-                      t.td({}, can.editProducts ? t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("products.edit"), onclick: () => edit(p) }, t.i({ className: "ri-edit-line" })) : ""),
-                    ),
-                  ),
-                ),
-              )
-            : "",
-      ),
+      () => (data.items.length ? (isPhone() ? phoneList() : table()) : data.loading ? loadingRow() : emptyState("ri-price-tag-3-line", "products.empty")),
     );
   }
 
   load();
 
+  const inForm = () => data.mode === "form";
   return t.div(
     { className: "page ps-page" },
     t.div(
       { className: "page-content" },
-      t.header(
-        { className: "page-header" },
-        t.h5({}, () => tr("nav.products")),
-        () => (can.editProducts && data.mode === "list" ? t.button({ type: "button", className: "btn sm", onclick: () => openForm(null) }, t.i({ className: "ri-add-line" }), t.span({ className: "txt" }, () => tr("products.new"))) : ""),
+      pageHeader(
+        "nav.products",
+        {
+          back: () => (inForm() ? closeForm : null),
+          title: () => (inForm() ? data.name.trim() || tr("products.new") : ""),
+          sub: () => (inForm() ? data.code || tr("products.new_hint") : ""),
+        },
+        () => {
+          if (!can.editProducts) return "";
+          if (!inForm()) return t.button({ type: "button", className: "btn", title: () => tr("products.new"), onclick: () => openForm(null) }, icon("ri-add-line"), t.span({ className: "txt" }, () => tr("products.new")));
+          if (isPhone()) return "";
+          return [
+            t.button({ type: "button", className: "btn ps-line-btn", onclick: closeForm }, t.span({ className: "txt" }, () => (data.isNew ? tr("common.cancel") : tr("common.done")))),
+            saveButton("btn"),
+          ];
+        },
       ),
       () => (data.mode === "form" && can.editProducts ? formView() : listView()),
     ),
