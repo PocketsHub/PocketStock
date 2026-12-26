@@ -1,10 +1,15 @@
 // Money is integer minor units (2 decimals).
 
+// Thousands are grouped with a narrow no-break space ("12 500.00"), so big amounts stay readable
+// and never break across lines; the space before the currency may still wrap in tight tiles.
+const GROUP = " ";
+
 export function formatMoney(minor, currency) {
   const n = Math.round(Number(minor) || 0);
   const sign = n < 0 ? "-" : "";
   const abs = Math.abs(n);
-  const text = `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, GROUP);
+  const text = `${sign}${whole}.${String(abs % 100).padStart(2, "0")}`;
   return currency ? `${text} ${currency}` : text;
 }
 

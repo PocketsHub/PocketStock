@@ -72,18 +72,18 @@ export function pageHubs() {
       () =>
         data.items.length
           ? t.table(
-              { className: "table ps-table" },
+              { className: "table ps-table ps-cards" },
               t.thead({}, t.tr({}, t.th({}, () => tr("hubs.name")), t.th({}, () => tr("hubs.type")), t.th({}, () => tr("hubs.status")), t.th({}))),
               t.tbody(
                 {},
                 data.items.map((h) =>
                   t.tr(
                     { rid: h.id, className: h.active ? "" : "faded" },
-                    t.td({}, h.name),
-                    t.td({}, () => (h.type === "main" ? tr("hubs.main") : tr("hubs.secondary"))),
-                    t.td({}, () => (h.active ? tr("common.active") : tr("common.inactive"))),
+                    t.td({ className: "ps-cell-title" }, h.name),
+                    t.td({ "html-data-label": () => tr("hubs.type") }, () => (h.type === "main" ? tr("hubs.main") : tr("hubs.secondary"))),
+                    t.td({ "html-data-label": () => tr("hubs.status") }, () => (h.active ? tr("common.active") : tr("common.inactive"))),
                     t.td(
-                      {},
+                      { className: "ps-cell-actions" },
                       t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("common.edit"), onclick: () => openForm(h) }, t.i({ className: "ri-edit-line" })),
                       t.button(
                         { type: "button", className: "btn sm transparent circle", title: () => (h.active ? tr("hubs.deactivate") : tr("hubs.activate")), onclick: () => toggleActive(h) },

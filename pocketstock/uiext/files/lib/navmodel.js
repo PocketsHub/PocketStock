@@ -69,3 +69,12 @@ export function isCurrent(href, hash) {
   if (href === "#/stock") return h === "#/stock" || h === "" || h === "#" || h === "#/";
   return h === href || h.startsWith(href + "/");
 }
+
+// Columns for the wide quick-action grid: 3 to 5 per row, picked so the last row is as full as
+// possible (9 tiles make 3 rows of 3, 8 make 2 rows of 4), never one tile left alone.
+export function quickColumns(n) {
+  if (n <= 5) return Math.max(n, 1);
+  let best = 3;
+  for (const c of [3, 4, 5]) if ((c - (n % c)) % c < (best - (n % best)) % best) best = c;
+  return best;
+}

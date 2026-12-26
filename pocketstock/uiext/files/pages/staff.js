@@ -118,19 +118,19 @@ export function pageStaff() {
       () =>
         data.items.length
           ? t.table(
-              { className: "table ps-table" },
+              { className: "table ps-table ps-cards" },
               t.thead({}, t.tr({}, t.th({}, () => tr("staff.name")), t.th({}, () => tr("staff.username")), t.th({}, () => tr("staff.roles")), t.th({}, () => tr("staff.hub")), t.th({}, () => tr("hubs.status")), t.th({}))),
               t.tbody(
                 {},
                 data.items.map((s) =>
                   t.tr(
                     { rid: s.id, className: s.active ? "" : "faded" },
-                    t.td({}, s.name),
-                    t.td({ className: "txt-code" }, s.username),
-                    t.td({}, () => roleText(s)),
-                    t.td({}, hubName(s.hub) || "-"),
-                    t.td({}, () => (s.active ? tr("common.active") : tr("common.inactive"))),
-                    t.td({}, t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("common.edit"), onclick: () => openForm(s) }, t.i({ className: "ri-edit-line" }))),
+                    t.td({ className: "ps-cell-title" }, s.name),
+                    t.td({ className: "txt-code", "html-data-label": () => tr("staff.username") }, s.username),
+                    t.td({ "html-data-label": () => tr("staff.roles") }, () => roleText(s)),
+                    t.td({ "html-data-label": () => tr("staff.hub") }, hubName(s.hub) || "-"),
+                    t.td({ "html-data-label": () => tr("hubs.status") }, () => (s.active ? tr("common.active") : tr("common.inactive"))),
+                    t.td({ className: "ps-cell-actions" }, t.button({ type: "button", className: "btn sm transparent circle", title: () => tr("common.edit"), onclick: () => openForm(s) }, t.i({ className: "ri-edit-line" }))),
                   ),
                 ),
               ),

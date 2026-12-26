@@ -92,7 +92,7 @@ export default {
   "common.history": "History",
   "common.no_history": "Nothing recorded yet.",
   "common.not_allowed": "You are not allowed to use this page.",
-  "picker.search": "Search variant by code or name",
+  "picker.search": "Search by code or name",
   "picker.none": "No matching variants.",
   "picker.empty": "No items added yet.",
   "picker.available": "Available: {n}",

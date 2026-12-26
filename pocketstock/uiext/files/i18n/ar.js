@@ -92,7 +92,7 @@ export default {
   "common.history": "السجل",
   "common.no_history": "لا يوجد شيء مسجل بعد.",
   "common.not_allowed": "غير مسموح لك باستخدام هذه الصفحة.",
-  "picker.search": "ابحث عن صنف بالرمز أو الاسم",
+  "picker.search": "ابحث بالرمز أو الاسم",
   "picker.none": "لا توجد أصناف مطابقة.",
   "picker.empty": "لم تتم إضافة أي صنف بعد.",
   "picker.available": "المتوفر: {n}",

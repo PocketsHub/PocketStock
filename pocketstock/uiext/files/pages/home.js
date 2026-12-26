@@ -5,6 +5,7 @@ import { formatMoney } from "../lib/money.js";
 import { todayUTC, reportQuery, normalizeReport, summarizeStock, lowRows } from "../lib/reportlogic.js";
 import { loadCurrency, dataTable } from "../lib/reportview.js";
 import { variantLabel } from "../lib/pickerlogic.js";
+import { quickColumns } from "../lib/navmodel.js";
 
 function name() {
   const r = app.store.superuser;
@@ -24,8 +25,9 @@ function quickLinks() {
     ["#/stock/adjustments", "nav.adjustments", "ri-scales-3-line", () => can.adjust],
     ["#/stock/reports", "home.view_reports", "ri-line-chart-line", () => can.reports],
   ];
+  const visible = () => links.filter((l) => l[3]());
   return t.div({ className: "ps-card" }, t.h6({}, () => tr("home.quick")),
-    t.div({ className: "ps-quick" }, () => links.filter((l) => l[3]()).map(([href, key, icon]) =>
+    t.div({ className: "ps-quick", style: () => "--psQuickCols:" + quickColumns(visible().length) }, () => visible().map(([href, key, icon]) =>
       t.a({ href, className: "ps-quick-link" }, t.i({ className: icon, ariaHidden: true }), t.span({}, () => tr(key))))));
 }
 

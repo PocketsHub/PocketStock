@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { GROUPS, visibleGroups, tabItems, isCurrent } from "../files/lib/navmodel.js";
+import { GROUPS, visibleGroups, tabItems, isCurrent, quickColumns } from "../files/lib/navmodel.js";
 import { installMode, scopePath } from "../files/lib/pwa.js";
 import en from "../files/i18n/en.js";
 import ar from "../files/i18n/ar.js";
@@ -96,4 +96,10 @@ test("page header icons come from the menu, and every page has a description", a
     assert.ok(en[sub], "en " + sub);
     assert.ok(ar[sub], "ar " + sub);
   }
+});
+
+test("quick actions never leave one tile alone on the last row", () => {
+  const cols = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [n, quickColumns(n)]));
+  assert.deepEqual(cols, { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 3, 7: 4, 8: 4, 9: 3, 10: 5, 11: 3, 12: 3 });
+  for (let n = 2; n <= 12; n++) assert.notEqual(n % quickColumns(n), 1, `n=${n}`);
 });
